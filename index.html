@@ -1,0 +1,2145 @@
+<!DOCTYPE html><html lang="vi"><head>
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FISHTO – The Deep Ocean Adventure</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { overflow-x:hidden; font-family:'Segoe UI',sans-serif; background:#87CEEB; }
+canvas { position:fixed; top:0; left:0; width:100%; height:100vh; z-index:0; display:block; }
+
+#scroll-driver { position:relative; z-index:10; pointer-events:none; }
+.section {
+  height:100vh; display:flex; align-items:center;
+  pointer-events:none;
+}
+
+#logo {
+  position:fixed; top:18px; left:32px; z-index:100;
+  pointer-events:all; cursor:pointer;
+}
+#logo svg { filter: drop-shadow(0 0 14px rgba(0,220,180,0.7)) drop-shadow(0 2px 8px rgba(0,0,0,0.5)); }
+
+#navbar {
+  position:fixed; top:20px; left:50%; transform:translateX(-50%);
+  z-index:100; display:flex; gap:4px; pointer-events:all;
+  background:rgba(255,255,255,0.15);
+  backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.4);
+  border-radius:50px; padding:6px 8px;
+  box-shadow:0 4px 40px rgba(0,30,80,0.2);
+}
+.nav-btn {
+  background:transparent; border-radius:40px;
+  padding:8px 18px; font-size:13px; font-weight:600; color:#fff;
+  cursor:pointer; border:none;
+  transition:background .2s, color .2s, transform .15s;
+  letter-spacing:.04em;
+}
+.nav-btn:hover { background:rgba(255,255,255,0.25); transform:translateY(-1px); }
+.nav-btn.active { background:rgba(255,255,255,0.92); color:#002366; }
+
+.panel {
+  background:rgba(0,8,35,0.6);
+  backdrop-filter:blur(18px);
+  border:1px solid rgba(0,220,180,0.25);
+  border-radius:22px; padding:36px 44px;
+  max-width:480px; color:white;
+  pointer-events:all;
+  box-shadow:0 12px 60px rgba(0,0,0,0.4);
+  animation:panelIn .5s ease forwards;
+}
+@keyframes panelIn {
+  from { opacity:0; transform:translateY(24px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.panel h2 {
+  font-size:30px; font-weight:800; margin-bottom:12px;
+  background:linear-gradient(100deg,#fff 30%,#00FFC2);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  line-height:1.25;
+}
+.panel p { font-size:14.5px; line-height:1.8; color:rgba(255,255,255,0.82); margin-bottom:14px; }
+.tag {
+  display:inline-block;
+  background:rgba(0,220,180,0.12); border:1px solid rgba(0,220,180,0.5);
+  color:#00FFC2; border-radius:20px; padding:3px 13px; font-size:12px; margin:3px;
+}
+.cta {
+  display:inline-flex; align-items:center; gap:8px;
+  background:#00FFC2; color:#001B48; font-weight:700; font-size:14px;
+  border:none; border-radius:30px; padding:12px 26px;
+  cursor:pointer; text-decoration:none;
+  transition:transform .2s, box-shadow .2s;
+  box-shadow:0 4px 22px rgba(0,220,180,0.4); margin:5px;
+}
+.cta:hover { transform:translateY(-3px) scale(1.04); box-shadow:0 8px 36px rgba(0,220,180,0.55); }
+.cta.ghost {
+  background:rgba(255,255,255,0.1); color:white;
+  border:1px solid rgba(255,255,255,0.3); box-shadow:none;
+}
+.cta.ghost:hover { background:rgba(255,255,255,0.2); }
+
+#depth-bar {
+  position:fixed; right:22px; top:50%; transform:translateY(-50%);
+  z-index:100; display:flex; flex-direction:column; align-items:center; gap:6px;
+}
+#depth-label {
+  font-size:10px; color:rgba(255,255,255,0.65); font-weight:700;
+  writing-mode:vertical-rl; letter-spacing:.14em;
+}
+#depth-track {
+  width:4px; height:180px;
+  background:rgba(255,255,255,0.12); border-radius:4px; overflow:hidden;
+}
+#depth-fill {
+  width:100%; height:0%;
+  background:linear-gradient(180deg,#00FFC2,#0055AA,#00001a);
+  border-radius:4px; transition:height .25s;
+}
+#depth-m { font-size:11px; color:#00FFC2; font-weight:700; }
+
+#scroll-hint {
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%);
+  z-index:100; color:rgba(255,255,255,0.75); font-size:13px;
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  transition:opacity .5s;
+  animation:bounce 2s ease-in-out infinite;
+}
+@keyframes bounce {
+  0%,100%{transform:translateX(-50%) translateY(0)}
+  50%{transform:translateX(-50%) translateY(8px)}
+}
+.arrow {
+  width:20px; height:20px;
+  border-right:2px solid rgba(255,255,255,0.6);
+  border-bottom:2px solid rgba(255,255,255,0.6);
+  transform:rotate(45deg);
+}
+
+/* Layer badge */
+#layer-badge {
+  position:fixed; bottom:70px; left:50%; transform:translateX(-50%);
+  z-index:100;
+  background:rgba(0,8,35,0.7); backdrop-filter:blur(12px);
+  border:1px solid rgba(0,220,180,0.3); border-radius:30px;
+  padding:8px 22px; color:#00FFC2;
+  font-size:13px; font-weight:700; letter-spacing:.06em;
+  opacity:0; transition:opacity .4s;
+  pointer-events:none;
+}
+#layer-badge.show { opacity:1; }
+
+/* ── MINI GAME UI ── */
+#game-btn {
+  position:fixed; bottom:136px; right:22px; z-index:200;
+  width:48px; height:48px; border-radius:50%;
+  background:rgba(0,8,35,0.85); border:2px solid rgba(255,200,0,0.6);
+  backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:center;
+  font-size:22px; cursor:pointer; transition:transform .2s, box-shadow .2s;
+  box-shadow:0 0 18px rgba(255,180,0,0.35), 0 4px 18px rgba(0,0,0,0.5);
+}
+#game-btn:hover { transform:scale(1.12); }
+#game-btn.active { border-color:rgba(0,255,140,0.9); box-shadow:0 0 24px rgba(0,255,140,0.5); }
+
+#game-hud { display:none; pointer-events:none; }
+#game-hud.on { display:block; }
+
+#game-topbar {
+  position:fixed; top:72px; left:50%; transform:translateX(-50%);
+  z-index:200; display:flex; gap:12px; align-items:center;
+  background:rgba(0,8,35,0.82); backdrop-filter:blur(16px);
+  border:1px solid rgba(0,255,180,0.3); border-radius:40px;
+  padding:8px 22px; pointer-events:none;
+}
+#game-score-display { font-size:18px; font-weight:800; color:#FFD700; letter-spacing:.04em; }
+#game-timer-display { font-size:16px; font-weight:700; color:#00FFC2; min-width:44px; text-align:center; }
+#game-combo-display { font-size:13px; color:#FF8C00; font-weight:700; min-width:60px; }
+
+/* ── Vertical Reel Bar (Stardew-style) ── */
+#v-reel-wrap {
+  position:fixed; right:80px; top:50%; transform:translateY(-50%);
+  z-index:200; display:none; flex-direction:column;
+  align-items:center; gap:8px; pointer-events:none;
+  user-select:none;
+}
+#v-reel-wrap.show { display:flex; }
+#v-reel-label {
+  color:#FFD700; font-size:12px; font-weight:800; letter-spacing:.08em;
+  text-shadow:0 2px 8px rgba(0,0,0,0.9); text-align:center;
+}
+#v-reel-hint {
+  color:rgba(255,255,255,0.65); font-size:11px; text-align:center;
+  animation:reel-pulse 0.7s ease-in-out infinite;
+}
+@keyframes reel-pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+/* Main bar */
+#v-reel-bar {
+  width:36px; height:280px; position:relative;
+  background:rgba(0,0,0,0.55);
+  border:2px solid rgba(255,255,255,0.25); border-radius:10px;
+  overflow:hidden;
+  box-shadow:0 0 24px rgba(0,0,0,0.5), inset 0 0 12px rgba(0,0,0,0.3);
+}
+/* Fish zone (target) */
+#v-fish-zone {
+  position:absolute; left:0; right:0;
+  background:rgba(0,255,120,0.35);
+  border:1px solid rgba(0,255,120,0.7);
+  border-radius:6px;
+  box-shadow:0 0 10px rgba(0,255,120,0.4);
+  transition:none;
+}
+/* Player zone */
+#v-player-zone {
+  position:absolute; left:4px; right:4px;
+  background:rgba(0,180,255,0.7);
+  border:2px solid rgba(100,220,255,1);
+  border-radius:6px;
+  box-shadow:0 0 14px rgba(0,200,255,0.7);
+  transition:none;
+}
+/* Overlap highlight */
+#v-overlap {
+  position:absolute; left:0; right:0;
+  background:rgba(255,255,100,0.45);
+  border-radius:6px; pointer-events:none;
+}
+
+/* Catch meter */
+#v-catch-wrap {
+  width:36px; background:rgba(0,0,0,0.5);
+  border:2px solid rgba(255,200,0,0.4); border-radius:8px;
+  height:14px; overflow:hidden;
+}
+#v-catch-fill {
+  height:100%; width:0%;
+  background:linear-gradient(90deg,#00CC66,#FFD700);
+  border-radius:6px;
+  box-shadow:0 0 8px rgba(255,200,0,0.6);
+  transition:width .06s linear;
+}
+
+/* Hook proximity indicator */
+#hook-indicator {
+  position:fixed; z-index:200; pointer-events:none;
+  transform:translate(-50%,-100%); display:none;
+  font-size:22px; font-weight:900; color:#FFD700;
+  text-shadow:0 0 12px rgba(255,180,0,0.9), 0 2px 6px rgba(0,0,0,0.8);
+  animation:floatUp 0.5s ease-in-out infinite alternate;
+}
+#hook-indicator.show { display:block; }
+@keyframes floatUp { from{transform:translate(-50%,-100%)} to{transform:translate(-50%,-120%)} }
+
+/* Catch popup */
+#catch-popup {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+  z-index:300; background:rgba(0,8,35,0.92); backdrop-filter:blur(20px);
+  border:2px solid #FFD700; border-radius:22px; padding:28px 40px;
+  text-align:center; pointer-events:none;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1), opacity .2s;
+  opacity:0;
+}
+#catch-popup.show { transform:translate(-50%,-50%) scale(1); opacity:1; }
+#catch-popup .fish-icon { font-size:48px; margin-bottom:8px; }
+#catch-popup .fish-name { font-size:22px; font-weight:800; color:#FFD700; margin-bottom:4px; }
+#catch-popup .fish-pts { font-size:16px; color:#00FFC2; font-weight:700; }
+
+/* Caught collection panel */
+#catch-panel {
+  position:fixed; right:78px; top:50%; transform:translateY(-50%);
+  z-index:200; display:none; flex-direction:column; gap:6px;
+  max-height:60vh; overflow:hidden;
+}
+#catch-panel.on { display:flex; }
+.catch-entry {
+  background:rgba(0,8,35,0.8); border:1px solid rgba(255,200,0,0.4);
+  border-radius:12px; padding:6px 12px; color:white; font-size:12px;
+  display:flex; align-items:center; gap:8px; backdrop-filter:blur(8px);
+  animation:slideIn .3s ease;
+}
+@keyframes slideIn { from{transform:translateX(40px);opacity:0} to{transform:translateX(0);opacity:1} }
+.catch-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.catch-name { font-weight:700; color:#FFD700; }
+.catch-pts-badge { color:#00FFC2; font-weight:700; margin-left:auto; }
+
+/* Game over modal */
+#gameover-modal {
+  position:fixed; inset:0; z-index:400; background:rgba(0,0,15,0.88);
+  backdrop-filter:blur(18px); display:none; align-items:center; justify-content:center;
+  pointer-events:all;
+}
+#gameover-modal.show { display:flex; }
+#gameover-box {
+  background:rgba(0,8,40,0.95); border:2px solid #FFD700;
+  border-radius:28px; padding:48px 60px; text-align:center; color:white; max-width:440px;
+  box-shadow:0 0 60px rgba(255,200,0,0.3);
+}
+#gameover-box h2 { font-size:36px; font-weight:900; color:#FFD700; margin-bottom:8px; }
+#gameover-box .final-score { font-size:52px; font-weight:900; color:#00FFC2;
+  text-shadow:0 0 30px rgba(0,255,180,0.6); margin:16px 0; }
+#gameover-box .fish-count { font-size:16px; color:rgba(255,255,255,0.7); margin-bottom:28px; }
+#gameover-restart {
+  background:#FFD700; color:#001B48; font-weight:800; font-size:16px;
+  border:none; border-radius:30px; padding:14px 36px; cursor:pointer;
+  transition:transform .2s, box-shadow .2s;
+  box-shadow:0 4px 22px rgba(255,200,0,0.4);
+}
+#gameover-restart:hover { transform:translateY(-3px) scale(1.04); }
+
+/* Mouse cursor crosshair in game */
+body.game-on { cursor:crosshair !important; }
+
+/* Download section */
+#dl-section {
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; height:100vh; pointer-events:all;
+}
+#dl-section h2 {
+  font-size:38px; font-weight:900; color:#fff;
+  text-shadow:0 0 40px #00FFC2; margin-bottom:8px; text-align:center;
+}
+#dl-section p { color:rgba(255,255,255,0.7); margin-bottom:32px; font-size:15px; text-align:center; }
+.dl-grid { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+.dl-card {
+  background:rgba(0,8,40,0.75); border:1px solid rgba(0,220,180,0.3);
+  border-radius:18px; padding:28px 36px; text-align:center; color:white;
+  cursor:pointer; transition:transform .2s, border-color .2s; min-width:180px;
+}
+.dl-card:hover { transform:translateY(-8px); border-color:#00FFC2; }
+.dl-card .icon { font-size:44px; margin-bottom:12px; }
+.dl-card .pl { font-size:18px; font-weight:700; margin-bottom:4px; }
+.dl-card .sz { font-size:12px; color:rgba(255,255,255,0.45); }
+
+/* Cast indicator */
+#cast-hint {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:200; pointer-events:none; opacity:0; transition:opacity .4s;
+  text-align:center; color:#fff;
+  font-size:20px; font-weight:700; text-shadow:0 2px 20px rgba(0,0,0,0.8);
+}
+#cast-hint.show { opacity:1; }
+</style>
+<style type="text/css">:root img[width="728"][height="90"], :root [href="https://adstub.net/cina777/"], :root [href="https://adstub.net/arab777/"], :root [href="https://adstub.net/ratu89/"], :root [href="https://adstub.net/judi89/"], :root [href^="//mage98rquewz.com/"], :root [href^="//x4pollyxxpush.com/"], :root span[id^="ezoic-pub-ad-placeholder-"], :root ins.adsbygoogle[data-ad-slot], :root ins.adsbygoogle[data-ad-client], :root img[src^="https://s-img.adskeeper.com/"], :root guj-ad, :root gpt-ad, :root div[ow-ad-unit-wrapper], :root div[id^="zergnet-widget"], :root div[id^="vuukle-ad-"], :root div[id^="taboola-stream-"], :root div[id^="sticky_ad_"], :root div[id^="st"][style^="z-index: 999999999;"], :root div[id^="rc-widget-"], :root div[id^="mrec-leaderboard-"], :root div[id^="gpt_ad_"], :root div[id^="ezoic-pub-ad-"], :root div[id^="dfp-ad-"], :root div[id^="crt-"][style], :root div[id^="apn_native_ad_slot_"], :root div[id^="adspot-"], :root div[id^="adrotate_widgets-"], :root ps-connatix-module, :root div[id^="ad_position_"], :root div[id^="ad-div-"], :root div[id*="ScriptRoot"], :root div[id*="MarketGid"], :root [href="https://adstub.net/rusia777/"], :root div[data-id-advertdfpconf], :root div[data-dfp-id], :root hl-adsense, :root div[data-contentexchange-widget], :root div[data-alias="300x250 Ad 2"], :root div[data-adunit-path], :root div[data-adname], :root div[data-ad-placeholder], :root a[href^="https://osfultrbriolenai.info/"], :root div[class^="Adstyled__AdWrapper-"], :root a[href^="https://go.xlviiirdr.com"], :root div[class$="-adlabel"], :root display-ads, :root a[href^="https://go.grinsbest.com/"], :root citrus-ad-wrapper, :root a[href^="https://s.zlinkd.com/"], :root bottomadblock, :root amp-fx-flying-carpet, :root amp-embed[type="taboola"], :root amp-connatix-player, :root div[id^="google_dfp_"], :root ad-slot, :root a[href^="https://www.purevpn.com/"][href*="&utm_source=aff-"], :root a[href^="https://www.privateinternetaccess.com/"] > img, :root a[href^="https://www.onlineusershielder.com/"], :root a[href^="https://financeads.net/tc.php?"], :root a[href^="https://www.mrskin.com/tour"], :root a[href^="https://www.infowarsstore.com/"] > img, :root a[href^="https://ak.psaltauw.net/"], :root broadstreet-zone-container, :root a[href^="https://www.highperformancecpmgate.com/"], :root amp-ad, :root a[href^="https://www.highcpmrevenuenetwork.com/"], :root a[href^="https://www.get-express-vpn.com/offer/"], :root a[href^="https://lnkxt.bannerator.com/"], :root a[href^="https://www.geekbuying.com/dynamic-ads/"], :root [href^="https://groorsoa.net/"], :root a[href^="https://www.financeads.net/tc.php?"], :root a[href^="https://www.effectiveratecpm.com/"], :root [href^="https://www.herbanomic.com/"] > img, :root a[href^="https://www.dql2clk.com/"], :root a[href^="https://www.nutaku.net/signup/landing/"], :root a[href^="https://www.dating-finder.com/signup/?ai_d="], :root a[href^="https://explore-site.com/"], :root a[href^="https://www.brazzersnetwork.com/landing/"], :root [data-template-type="nativead"], :root a[href^="https://www.adultempire.com/"][href*="?partner_id="], :root a[href^="https://voluum.prom-xcams.com/"], :root a[href^="https://twinrdsyte.com/"], :root a[href^="https://twinrdsrv.com/"], :root a[href^="https://syndicate.contentsserved.com/"], :root div[data-alias="300x250 Ad 1"], :root a[href^="https://trk.nfl-online-streams.club/"], :root a[href^="https://tracking.avapartner.com/"], :root a[href^="https://track.wg-aff.com"], :root a[href^="https://track.ultravpn.com/"], :root a[href^="https://track.afcpatrk.com/"], :root a[href^="https://track.adform.net/"], :root a[href^="https://torguard.net/aff.php"] > img, :root [data-identity="adhesive-ad"], :root a[href^="https://tc.tradetracker.net/"] > img, :root a[href^="https://tatrck.com/"], :root [href^="https://zstacklife.com/"] img, :root a[href^="https://click.candyoffers.com/"], :root a[href^="https://t.aslnk.link/"], :root a[onmousedown^="this.href='https://paid.outbrain.com/network/redir?"], :root a[href^="https://t.ajump1.com/"], :root a[href^="https://t.adating.link/"], :root a[href^="https://go.trackitalltheway.com/"], :root [href^="https://track.fiverr.com/visit/"] > img, :root a[href^="https://syndication.exoclick.com/"], :root a[href^="https://syndication.dynsrvtbg.com/"], :root .gnt_em_vp_c[data-g-s="vp_dk"], :root div[data-ad-wrapper], :root a[href^="https://svb-analytics.trackerrr.com/"], :root a[onmousedown^="this.href='https://paid.outbrain.com/network/redir?"] + .ob_source, :root a[href^="http://www.iyalc.com/"], :root a[href^="https://claring-loccelkin.com/"], :root a[href^="https://stardomcoit.com/"], :root a[href^="https://track.aftrk5.com/"], :root a[href^="https://slkmis.com/"], :root a[href^="https://myclick-2.com/"], :root a[href^="https://sexynearme.com/"], :root [data-ad-manager-id], :root a[href^="https://s.zlinkr.com/"], :root [href="https://adstub.net/gaza88/"], :root a[href^="https://ad.doubleclick.net/"], :root a[href^="https://static.fleshlight.com/images/banners/"], :root a[href^="https://s.zlink7.com/"], :root a[href^="https://s.ma3ion.com/"], :root a[href^="https://s.eunow4u.com/"], :root a[href^="https://random-affiliate.atimaze.com/"], :root #kt_player > div[style$="display: block;"][style*="inset: 0px;"], :root [href$="/sexdating.php"], :root a[href^="https://quotationfirearmrevision.com/"], :root a[href^="https://pubads.g.doubleclick.net/"], :root a[href^="https://prf.hn/click/"][href*="/camref:"] > img, :root a[href^="https://serve.awmdelivery.com/"], :root a[href^="https://www.dating-finder.com/?ai_d="], :root a[href^="https://prf.hn/click/"][href*="/adref:"] > img, :root [href^="https://ap.octopuspop.com/click/"] > img, :root app-ad, :root a[href^="https://postback1win.com/"], :root a[href^="https://a.adtng.com/"], :root a[href^="https://playnano.online/offerwalls/?ref="], :root a[href^="https://mmwebhandler.aff-online.com/"], :root a[href^="https://www.bet365.com/"][href*="affiliate="], :root a[href^="https://pb-track.com/"], :root a[href^="https://pb-front.com/"], :root a[href^="https://paid.outbrain.com/network/redir?"], :root a[href^="https://streamate.com/landing/click/"], :root a[href^="https://upsups.click/"], :root a[href^="https://ndt5.net/"], :root a[href^="https://natour.naughtyamerica.com/track/"], :root a[href^="https://mediaserver.entainpartners.com/renderBanner.do?"], :root [data-ad-name], :root a[href^="https://loboclick.com/"], :root a[href^="https://lead1.pl/"], :root a[href^="https://landing.brazzersnetwork.com/"], :root a[href^="https://juicyads.in/"], :root a[href^="https://snowdayonline.xyz/"], :root a[href^="https://join.dreamsexworld.com/"], :root a[href^="https://join.bannedsextapes.com/track/"], :root a[href^="https://jaxofuna.com/"], :root a[href^="https://italarizege.xyz/"], :root a[href^="https://identicaldrench.com/"], :root ad-shield-ads, :root a[href^="https://hot-growngames.life/"], :root a[href^="https://helmethomicidal.com/"], :root display-ad-component, :root a[href^="https://golinks.work/"], :root a[href^="https://s.zlinkn.com/"], :root a[href^="https://go.xxxvjmp.com/"], :root a[href^="https://go.xxxjmp.com"], :root a[href^="https://zirdough.net/"], :root [class^="tile-picker__CitrusBannerContainer-sc-"], :root a[href^="https://go.xxxiijmp.com"], :root a[href^="https://go.xtbaffiliates.com/"], :root [data-role="tile-ads-module"], :root a[href^="https://go.xlviirdr.com"], :root a[href^="https://go.xlivrdr.com"], :root a[href^="https://ismlks.com/"], :root [href^="https://www.mypillow.com/"] > img, :root a[href^="https://go.xlirdr.com"], :root [data-css-class="dfp-inarticle"], :root a[href^="https://go.tmrjmp.com"], :root a[href^="https://go.markets.com/visit/?bta="], :root a[href^="https://billing.purevpn.com/aff.php"] > img, :root a[href^="https://go.hpyrdr.com/"], :root a[href^="https://lijavaxa.com/"], :root a[href^="https://go.goaserv.com/"], :root app-large-ad, :root [href^="https://turtlebids.irauctions.com/"] img, :root div[data-adunit], :root a[href^="https://go.etoro.com/"] > img, :root a[href^="https://go.dmzjmp.com"], :root a[href^="https://www.bang.com/?aff="], :root #mgb-container > #mgb, :root a[href^="https://go.admjmp.com"], :root a[href^="https://get.surfshark.net/aff_c?"][href*="&aff_id="] > img, :root a[href^="https://datewhisper.life/"], :root a[href^="https://click.linksynergy.com/fs-bin/"] > img, :root a[href^="https://get-link.xyz/"], :root a[href^="https://www.mrskin.com/account/"], :root a[href^="https://www.adskeeper.com"], :root a[data-redirect^="https://paid.outbrain.com/network/redir?"], :root [href^="https://clicks.affstrack.com/"] > img, :root a[href^="https://engine.phn.doublepimp.com/"], :root a[href^="https://dl-protect.net/"], :root a[href*=".foxqck.com/"], :root a[href^="https://ctosrd.com/"], :root a[href^="https://go.bushheel.com/"], :root a[href^="https://ctjdwm.com/"], :root [href="//sexcams.plus/"], :root a[href^="https://camfapr.com/landing/click/"], :root a[href^="https://prf.hn/click/"][href*="/creativeref:"] > img, :root a[href*="&maxads="], :root a[href^="http://www.adultempire.com/unlimited/promo?"][href*="&partner_id="], :root a[href^="https://1betandgonow.com/"], :root a[href^="https://chaturbate.com/in/?"], :root a[href^="https://t.ajrkm1.com/"], :root a[href^="https://bongacams10.com/track?"], :root a[href*=".g2afse.com/"], :root a[href^="https://bodelen.com/"], :root a[href^="//hoodingluster.com/"], :root a[href^="https://black77854.com/"], :root a[href^="https://getmatchedlocally.com/"], :root app-advertisement, :root a[href^="https://rixofa.com/"], :root a[href^="https://best-experience-cool.com/"], :root [data-taboola-options], :root a[href^="https://believessway.com/"], :root a[href^="https://Click.ggpickaff.com/"], :root a[href^="https://banners.livepartners.com/"], :root a[href^="http://revolvemockerycopper.com/"], :root a[href^="https://awptjmp.com/"], :root a[href^="https://join.sexworld3d.com/track/"], :root a[href^="https://aweptjmp.com/"], :root a[href^="https://ausoafab.net/"], :root a[href^="https://clicks.pipaffiliates.com/"], :root a[href^="https://aj1070.online/"], :root a[href^="https://a.bestcontentoperation.top/"], :root a[href^="https://adultfriendfinder.com/go/"], :root a[href^="https://ads.planetwin365affiliate.com/"], :root a[href^="https://ads.leovegas.com/"], :root a[href^="https://go.xlvirdr.com"], :root img[src^="https://images.purevpnaffiliates.com"], :root a[href^="https://porntubemate.com/"], :root a[href^="https://click.dtiserv2.com/"], :root a[href^="https://clickadilla.com/"], :root a[href^="https://a.medfoodhome.com/"], :root a[href^="https://cam4com.go2cloud.org/"], :root .nya-slot[style], :root a[href^="https://a.bestcontentweb.top/"], :root atf-ad-slot, :root a[href^="https://a2.adform.net/"], :root a[href^="https://a.candyai.love/"], :root .banner-img > .pbl, :root [data-m-ad-id], :root a[href^="https://a-ads.com/"], :root a[href^="https://1winpb.com/"], :root div[id^="optidigital-adslot"], :root [href^="https://wsup.ai/"], :root a[href^="https://123-stream.org/"], :root a[href^="https://in.rabbtrk.com/"], :root a[href^="http://www.h4trck.com/"], :root [href^="https://a.acebet.com/api/click?"], :root a[href^="http://www.friendlyduck.com/AF_"], :root a[href^="http://partners.etoro.com/"], :root [href="https://chaturbate.jjgirls.com/"] > img, :root a[href^="http://cam4com.go2cloud.org/aff_c?"], :root a[href^="https://ads.betfair.com/redirect.aspx?"], :root amp-ad-custom, :root a[href^="http://trk.globwo.online/"], :root a[onclick^="window.location.replace('https://random-affiliate.atimaze.com/"], :root a[href^="https://bongacams2.com/track?"], :root a-ad, :root a[href^="https://offhandpump.com/"], :root a[href^="http://stickingrepute.com/"], :root #slashboxes > .deals-rail, :root div[aria-label="Ads"], :root [href^="http://mypillow.com/"] > img, :root a[href^="http://bongacams.com/track?"], :root a[href^="//startgaming.net/tienda/" i], :root a[href^="https://a.medfoodsafety.com/"], :root a[href^="//go.eabids.com/"], :root a[href^=" https://www.friendlyduck.com/AF_"], :root [data-cl-spot-id], :root a[href*="/jump/next.php?r="], :root a[href^="https://go.nordvpn.net/aff"] > img, :root .\[\&_\.gdprAdTransparencyCogWheelButton\]\:\!pjra-z-\[5\], :root [href^="http://clicks.totemcash.com/"], :root a[href^="https://ad.zanox.com/ppc/"] > img, :root [data-d-ad-id], :root a[href*=".engine.adglare.net/"], :root div[id^="lazyad-"], :root a[href^="http://com-1.pro/"], :root [href^="https://www.profitablegatecpm.com/"], :root a[href*=".cfm?domain="][href*="&fp="], :root a[href^="https://ab.advertiserurl.com/aff/"], :root a[data-oburl^="https://paid.outbrain.com/network/redir?"], :root [id^="section-ad-banner"], :root [id^="ad_slider"], :root a[href^="https://www.goldenfrog.com/vyprvpn?offer_id="][href*="&aff_id="], :root a[href^="https://wmctjd.com/"], :root a[href*="//jjgirls.com/sex/Chaturbate"], :root [id^="ad-wrap-"], :root [href^="https://zone.gotrackier.com/"], :root a[href^="http://sarcasmadvisor.com/"], :root [href^="https://www.restoro.com/"], :root a[href^="https://track.totalav.com/"], :root a[href^="https://ctrdwm.com/"], :root [href^="https://www.targetingpartner.com/"], :root a[href^="https://join.virtuallust3d.com/"], :root .section-subheader > .section-hotel-prices-header, :root [href^="https://www.hostg.xyz/"] > img, :root a[href^="https://bngpt.com/"], :root a[href^="https://www.sheetmusicplus.com/"][href*="?aff_id="], :root a[href^="http://adultfriendfinder.com/go/"], :root a[href^="https://fastestvpn.com/lifetime-special-deal?a_aid="], :root a[href^="https://tour.mrskin.com/"], :root div[id^="ad-position-"], :root a[href^="https://www.toprevenuegate.com/"], :root a[href^="https://bc.game/"], :root a[href^="http://join.brokestraightboys.com/track/"], :root div[id^="div-ads-"], :root [href^="https://rapidgator.net/article/premium/ref/"], :root [href^="https://join.girlsoutwest.com/"], :root a[href^="https://activate-game.com/"], :root .scroll-fixable.rail-right > .deals-rail, :root [data-wpas-zoneid], :root a[href^="https://track.aftrk3.com/"], :root [href^="https://join3.bannedsextapes.com"], :root div[data-adzone], :root div[id^="adngin-"], :root [data-rc-widget], :root span[data-ez-ph-id], :root [href^="https://track.aftrk1.com/"], :root [href^="https://join.playboyplus.com/track/"], :root a[href^="https://go.xxxijmp.com"], :root [href^="https://istlnkcl.com/"], :root a[href^="https://trk.softonixs.xyz/"], :root a[href^="https://iqbroker.com/"][href*="?aff="], :root [href^="https://rpwmct.com/"], :root [href^="https://wct.link/click?"], :root a[href^="https://t.acam.link/"], :root a[href^="https://go.strpjmp.com/"], :root [href^="https://url.totaladblock.com/"], :root a[href^="https://go.rmishe.com/"], :root [href^="https://ilovemyfreedoms.com/landing-"], :root [href="https://adstub.net/indo666/"], :root [href^="https://glersakr.com/"], :root a[href^="https://tm-offers.gamingadult.com/"], :root [href^="https://charmingdatings.life/"], :root [data-id^="div-gpt-ad"], :root a[href^="https://tracker.loropartners.com/"], :root [href^="https://awbbjmp.com/"], :root a[href^="https://www.friendlyduck.com/AF_"], :root [href^="https://ad1.adfarm1.adition.com/"], :root a[href^="https://t.ajrkm3.com/"], :root [href^="https://aads.com/campaigns/"], :root a[href^="https://fc.lc/ref/"], :root a[href^="https://go.bbrdbr.com"], :root a[href^="http://tc.tradetracker.net/"] > img, :root a[href^="https://s.zlink3.com/"], :root a[href^="http://sneakyadministration.com/"], :root [href^="https://www.brighteonstore.com/products/"] img, :root a[href^="https://bngprm.com/"], :root [href^="https://shiftnetwork.infusionsoft.com/go/"] > img, :root [href^="http://www.mypillow.com/"] > img, :root .ob_container .item-container-obpd, :root [id^="div-gpt-ad"], :root [href="https://jdrucker.com/gold"] > img, :root a[href^="https://join.virtualtaboo.com/track/"], :root [id^="ad_sky"], :root [name^="google_ads_iframe"], :root aside[id^="adrotate_widgets-"], :root a[href^="https://www.liquidfire.mobi/"], :root DFP-AD, :root .grid > .container > #aside-promotion, :root [data-type="ad-vertical"], :root [href^="https://go.xlrdr.com"], :root a[href^="https://s.cant3am.com/"], :root [data-testid^="taboola-"], :root [data-testid^="section-AdRowBillboard"], :root a[href^="https://track.1234sd123.com/"], :root zeus-ad, :root [data-testid="prism-ad-wrapper"], :root [href^="https://ad.admitad.com/"], :root [href^="https://mypillow.com/"] > img, :root [data-testid="ad_testID"], :root [data-mobile-ad-id], :root [data-dynamic-ads], :root a[href^="https://gamingadlt.com/?offer="], :root [data-desktop-ad-id], :root a[href^="https://go.rmhfrtnd.com"], :root a[href^="https://pb-imc.com/"], :root a[href^="https://www8.smartadserver.com/"], :root topadblock, :root a[href^="//s.zlinkd.com/"], :root [href^="https://mypatriotsupply.com/"] > img, :root [data-testid="adBanner-wrapper"], :root [href^="https://mylead.global/stl/"] > img, :root a[href*=".adsrv.eacdn.com/"], :root [href^="https://antiagingbed.com/discount/"] > img, :root #teaser1[style^="width:autopx;"], :root [href^="https://www.cloudways.com/en/?id"], :root [data-asg-ins], :root [data-block-type="ad"], :root [data-ad-width], :root a[href^="https://clickins.slixa.com/"], :root [onclick*="content.ad/"], :root a[href^="https://go.cmtaffiliates.com/"], :root [href^="https://optimizedelite.com/"] > img, :root div[data-ad-region], :root AMP-AD, :root [data-ad-cls], :root a[href^="https://www.adxsrve.com/"], :root a[href^="https://click.Ggpickaff.com/"], :root [data-ez-name], :root a[href^="https://go.mnaspm.com/"], :root a[href^="https://service.bv-aff-trx.com/"], :root a[href^="https://6-partner.com/"], :root [class^="s2nPlayer"], :root [href^="https://affiliate.fastcomet.com/"] > img, :root [class^="adDisplay-module"], :root a[href^="https://adclick.g.doubleclick.net/"], :root [data-freestar-ad][id], :root AD-SLOT, :root a[href^="https://combodef.com/"], :root a[href^="https://click.hoolig.app/"], :root a[href^="https://www.googleadservices.com/pagead/aclk?"] > img, :root [data-ad-module], :root a[href^="https://a.bestcontentfood.top/"], :root #kt_player > a[target="_blank"], :root a[href^="https://go.skinstrip.net"][href*="?campaignId="], :root #teaser2[style^="width:autopx;"], :root [data-revive-zoneid], :root a[href^="https://losingoldfry.com/"], :root div[id^="div-gpt-"], :root a[href^="https://gml-grp.com/"], :root .ob_dual_right > .ob_ads_header ~ .odb_div, :root div[data-ad-targeting], :root a[style="width:100%;height:100%;z-index:10000000000000000;position:absolute;top:0;left:0;"], :root [href^="https://www.avantlink.com/click.php"] img, :root [data-testid="commercial-label-taboola"], :root [class^="div-gpt-ad"], :root a[href^="https://traffdaq.com/"], :root #teaser3[style^="width:autopx;"], :root a[href^="https://go.hpyjmp.com"], :root iframe[scrolling="no"][sandbox*="allow-popups allow-modals"][style^="width: 100%; height: 100%; border: none;"], :root [href^="https://mystore.com/"] > img, :root [class^="amp-ad-"], :root a[href^="https://clixtrac.com/"], :root a[href^="https://wittered-mainging.com/"], :root #teaser3[style="width: 100%;text-align: center;display: scroll;position:fixed;bottom: 0;margin: 0 auto;z-index: 103;"] { display: none !important; }</style></head>
+<body style="height: 500vh; background: rgb(135, 206, 235); cursor: crosshair; font-family: &quot;Segoe UI&quot;;" data-cc-id="cc-1">
+
+<canvas id="webgl" width="1472" height="843" style="width: 1472px; height: 843px;"></canvas>
+
+<!-- Logo -->
+<div id="logo" onclick="goTo(0)">
+  <svg width="200" height="50" viewBox="0 0 200 50" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#fff"></stop>
+        <stop offset="50%" stop-color="#00FFC2"></stop>
+        <stop offset="100%" stop-color="#0099ff"></stop>
+      </linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="2" result="b"></feGaussianBlur>
+        <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+      </filter>
+    </defs>
+    <path d="M7 6 Q5 18 10 26 Q16 33 22 29" stroke="#00FFC2" stroke-width="2.5" fill="none" stroke-linecap="round" filter="url(#glow)"></path>
+    <circle cx="22" cy="29" r="2" fill="#00FFC2"></circle>
+    <path d="M22 29 L19 33" stroke="#00FFC2" stroke-width="2" stroke-linecap="round"></path>
+    <text x="30" y="34" font-family="Georgia,serif" font-size="28" font-weight="700" letter-spacing="3" fill="url(#lg1)" filter="url(#glow)">FISHTO</text>
+    <path d="M30 41 Q78 37 126 41 Q155 44 196 40" stroke="rgba(0,255,194,0.4)" stroke-width="1.2" fill="none" stroke-linecap="round"></path>
+  </svg>
+</div>
+
+<!-- Navbar -->
+<nav id="navbar">
+  <button class="nav-btn active" onclick="goTo(0)">Trang chủ</button>
+  <button class="nav-btn" onclick="goTo(1)">Giới thiệu</button>
+  <button class="nav-btn" onclick="goTo(2)">Tính năng</button>
+  <button class="nav-btn" onclick="goTo(3)">Sự kiện</button>
+  <button class="nav-btn" onclick="goTo(4)">Tải game</button>
+</nav>
+
+<!-- Depth indicator -->
+<div id="depth-bar">
+  <div id="depth-label">ĐỘ SÂU</div>
+  <div id="depth-track"><div id="depth-fill" style="height: 0%;"></div></div>
+  <div id="depth-m">0m</div>
+</div>
+
+<!-- Layer badge -->
+<div id="layer-badge" class="">🌅 Mặt biển – 0m</div>
+
+<!-- MINI GAME UI -->
+<button id="game-btn" title="Bắt đầu câu cá!">🎣</button>
+
+<div id="game-hud">
+  <div id="game-topbar">
+    <span style="color:rgba(255,255,255,0.6);font-size:12px;">ĐIỂM</span>
+    <span id="game-score-display">0</span>
+    <span style="color:rgba(255,255,255,0.3);">│</span>
+    <span id="game-timer-display">60s</span>
+    <span style="color:rgba(255,255,255,0.3);">│</span>
+    <span id="game-combo-display">x1 COMBO</span>
+    <span style="color:rgba(255,255,255,0.3);">│</span>
+    <button onclick="endGame()" style="background:rgba(255,60,60,0.25);border:1px solid rgba(255,80,80,0.5);color:#ff8888;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer;pointer-events:all;">✕ Thoát</button>
+  </div>
+
+  <!-- Vertical reel bar (Stardew-style) -->
+  <div id="v-reel-wrap">
+    <div id="v-reel-label">🎣 KÉO CÁ!</div>
+    <div id="v-reel-bar">
+      <div id="v-fish-zone"></div>
+      <div id="v-player-zone"></div>
+      <div id="v-overlap"></div>
+    </div>
+    <div id="v-catch-wrap"><div id="v-catch-fill"></div></div>
+    <div id="v-reel-hint">Giữ SPACE / Click</div>
+  </div>
+
+  <div id="hook-indicator">🐟 CLICK!</div>
+  <div id="catch-panel"></div>
+</div>
+
+<div id="catch-popup">
+  <div class="fish-icon">🐠</div>
+  <div class="fish-name" id="popup-name">Neon Blau</div>
+  <div class="fish-pts" id="popup-pts">+100 điểm</div>
+</div>
+
+<div id="gameover-modal">
+  <div id="gameover-box">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+      <button onclick="document.getElementById('gameover-modal').classList.remove('show')" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.3);color:rgba(255,255,255,0.7);border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer;line-height:1;">✕</button>
+    </div>
+    <div style="font-size:52px;margin-bottom:8px;">🏆</div>
+    <h2>Kết Thúc!</h2>
+    <div class="final-score" id="final-score">0</div>
+    <div class="fish-count" id="final-fish">Bắt được 0 con cá</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button id="gameover-restart" onclick="restartGame()">🎣 Chơi lại</button>
+      <button onclick="document.getElementById('gameover-modal').classList.remove('show')" style="background:rgba(255,255,255,0.12);color:white;font-weight:700;font-size:15px;border:1px solid rgba(255,255,255,0.3);border-radius:30px;padding:14px 28px;cursor:pointer;transition:background .2s;" onmouseover="this.style.background='rgba(255,255,255,0.22)'" onmouseout="this.style.background='rgba(255,255,255,0.12)'">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scroll hint -->
+<div id="scroll-hint" style="opacity: 1;">
+  <span>Cuộn để khám phá</span>
+  <div class="arrow"></div>
+</div>
+
+<!-- Cast hint -->
+<div id="cast-hint"></div>
+
+<!-- Scroll sections -->
+<div id="scroll-driver">
+  <div class="section" id="sec0" style="justify-content:flex-start;padding-left:5%;align-items:flex-start;padding-top:140px;">
+    <div class="panel">
+      <h2>Thế giới đại dương<br>trong tay bạn</h2>
+      <p>FISHTO – tựa game câu cá 3D với hàng trăm loài sinh vật biển. Cuộn chuột xuống để thả câu và khám phá từng tầng đại dương huyền bí!</p>
+      <div>
+        <span class="tag">🎮 Mobile &amp; PC</span>
+        <span class="tag">🌊 Open World</span>
+        <span class="tag">🐠 100+ Loài cá</span>
+      </div>
+      <div style="margin-top:18px;">
+        <a class="cta" href="#">Chơi ngay →</a>
+        <a class="cta ghost" href="#">Xem trailer</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="sec1" style="justify-content:flex-end;padding-right:5%;align-items:center;">
+    <div class="panel">
+      <h2>Vùng nước nông<br>🐠 0 – 20m</h2>
+      <p>Những chú cá rực rỡ sắc màu bơi lội tự do. Cá vàng, cá nemo, cá bướm – thiên đường của người mới bắt đầu câu cá.</p>
+      <p>Học cách đọc luồng nước, chọn mồi phù hợp và nâng cấp bộ cần câu đầu tiên của bạn.</p>
+      <a class="cta" href="#">Khám phá →</a>
+    </div>
+  </div>
+
+  <div class="section" id="sec2" style="justify-content:flex-start;padding-left:5%;align-items:center;">
+    <div class="panel">
+      <h2>Tầng giữa đại dương<br>🐟 20 – 100m</h2>
+      <p>⚓ <b>Hệ sinh thái phong phú</b> – San hô, rong biển và hàng chục loài cá trung bình xuất hiện ở đây.</p>
+      <p>🎣 <b>Kỹ thuật câu nâng cao</b> – Kiểm soát lực kéo, phối hợp mồi nhân tạo để săn cá lớn hơn.</p>
+      <p>⚗️ <b>Craft &amp; Upgrade</b> – Nâng cấp cần câu và thuyền để lặn sâu hơn.</p>
+      <a class="cta" href="#">Nâng cấp ngay →</a>
+    </div>
+  </div>
+
+  <div class="section" id="sec3" style="justify-content:flex-end;padding-right:5%;align-items:center;">
+    <div class="panel">
+      <h2>Vùng nước sâu<br>🦈 100 – 300m</h2>
+      <p><span class="tag" style="background:rgba(255,60,60,0.15);border-color:#ff4444;color:#ff6666;">🔥 ĐANG DIỄN RA</span></p>
+      <p style="margin-top:12px;"><b style="color:#00FFC2;">Đại Hội Cá Biển Khơi</b> – Bắt Cá Mập Trắng Khổng Lồ và Cá Voi Xanh huyền thoại! Giới hạn 30 ngày.</p>
+      <p>🏆 Top 10 người chơi nhận thuyền Gold Edition độc quyền + 10,000 Kim cương.</p>
+      <a class="cta" href="#">Tham gia ngay →</a>
+    </div>
+  </div>
+
+  <div class="section" id="sec4" style="justify-content:center;">
+    <div id="dl-section">
+      <p>Tải FISHTO miễn phí – Hành trình đại dương bắt đầu ngay hôm nay</p>
+      <div class="dl-grid">
+        <div class="dl-card" onclick="alert('Đang chuẩn bị bản Windows!')">
+          <div class="icon">🖥️</div>
+          <div class="pl">Windows</div>
+          <div class="sz">v1.0 · 2.4 GB</div><br>
+          <span class="cta" style="font-size:13px;padding:8px 20px;">Tải về</span>
+        </div>
+        <div class="dl-card" onclick="alert('Đang chuẩn bị bản Android!')">
+          <div class="icon">📱</div>
+          <div class="pl">Android</div>
+          <div class="sz">v1.0 · 380 MB</div><br>
+          <span class="cta" style="font-size:13px;padding:8px 20px;">Google Play</span>
+        </div>
+        <div class="dl-card" onclick="alert('Đang chuẩn bị bản iOS!')">
+          <div class="icon">🍎</div>
+          <div class="pl">iOS</div>
+          <div class="sz">v1.0 · 420 MB</div><br>
+          <span class="cta" style="font-size:13px;padding:8px 20px;">App Store</span>
+        </div>
+      </div>
+      <p style="margin-top:32px;font-size:12px;color:rgba(255,255,255,0.3);">© 2025 FISHTO Studio · All rights reserved</p>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes treasurePulse {
+  0%,100%{transform:scale(1) rotate(0deg)}
+  25%{transform:scale(1.12) rotate(-4deg)}
+  75%{transform:scale(1.08) rotate(4deg)}
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════
+//  SCENE SETUP
+// ═══════════════════════════════════════════
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x87CEEB, 0.008);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 600);
+camera.position.set(0, 6, 20);
+camera.lookAt(0, 2, 0);
+
+const clock = new THREE.Clock();
+const TOTAL_SECTIONS = 5;
+document.body.style.height = (TOTAL_SECTIONS * 100) + 'vh';
+
+let scrollY = 0;
+window.addEventListener('scroll', () => scrollY = window.scrollY);
+function goTo(i) { window.scrollTo({ top: i * window.innerHeight, behavior: 'smooth' }); }
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ═══════════════════════════════════════════
+//  LIGHTING
+// ═══════════════════════════════════════════
+const ambient = new THREE.AmbientLight(0xc8e8ff, 1.0);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xfff5d0, 3.0);
+sun.position.set(25, 45, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 200;
+sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
+sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
+scene.add(sun);
+
+// Underwater fill lights
+const underwaterKey = new THREE.PointLight(0x0088cc, 0, 60);
+underwaterKey.position.set(0, -5, 0);
+scene.add(underwaterKey);
+const abyssLight = new THREE.PointLight(0x001133, 0, 100);
+abyssLight.position.set(0, -30, 0);
+scene.add(abyssLight);
+
+// Caustic shimmer lights
+const caustics = [];
+for (let i = 0; i < 6; i++) {
+  const cl = new THREE.PointLight(0x44aadd, 0.6, 18);
+  cl.position.set((Math.random()-0.5)*16, -1+Math.random()*2, (Math.random()-0.5)*10);
+  scene.add(cl);
+  caustics.push({ light: cl, ox: Math.random()*100, oz: Math.random()*100, oy: Math.random()*100 });
+}
+
+// ═══════════════════════════════════════════
+//  SKY SPHERE
+// ═══════════════════════════════════════════
+const skyGeo = new THREE.SphereGeometry(280, 32, 16);
+const skyMat = new THREE.MeshBasicMaterial({ color: 0x87CEEB, side: THREE.BackSide });
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+// Sun disc
+const sunDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(3.5, 32),
+  new THREE.MeshBasicMaterial({ color: 0xFFF5A0 })
+);
+sunDisc.position.set(28, 40, -60);
+scene.add(sunDisc);
+// Sun glow halo
+const haloGeo = new THREE.CircleGeometry(7, 32);
+const haloMat = new THREE.MeshBasicMaterial({ color: 0xFFEE88, transparent: true, opacity: 0.25 });
+const halo = new THREE.Mesh(haloGeo, haloMat);
+halo.position.set(28, 40, -61);
+scene.add(halo);
+
+// ═══════════════════════════════════════════
+//  CLOUDS
+// ═══════════════════════════════════════════
+const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const clouds = [];
+function makeCloud(x, y, z, s) {
+  const g = new THREE.Group();
+  [[0,0,0,2.8],[-2.2,-.4,0,2.1],[2.2,-.3,0,2.3],[1.1,.9,0,1.7],[-1.2,.8,0,1.6],[0,1.2,.6,1.4]].forEach(([px,py,pz,r]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r*s,8,6), cloudMat);
+    m.position.set(px*s, py*s, pz*s); g.add(m);
+  });
+  g.position.set(x, y, z);
+  scene.add(g); return g;
+}
+[[-22,16,-30,1.1],[-8,18,-35,1.4],[12,17,-28,1.0],[26,15,-25,0.9],[-30,14,-22,0.8],[5,20,-40,1.3],[18,19,-38,1.0]].forEach(([x,y,z,s]) => clouds.push(makeCloud(x,y,z,s)));
+
+// ═══════════════════════════════════════════
+//  OCEAN SURFACE
+// ═══════════════════════════════════════════
+const WAVE_RES = 90;
+const waveGeo = new THREE.PlaneGeometry(140, 140, WAVE_RES, WAVE_RES);
+waveGeo.rotateX(-Math.PI/2);
+const waveMat = new THREE.MeshPhongMaterial({
+  color: 0x0099cc, specular: 0xffffff, shininess: 160,
+  transparent: true, opacity: 0.78, side: THREE.FrontSide
+});
+const wavesMesh = new THREE.Mesh(waveGeo, waveMat);
+wavesMesh.position.y = 0; wavesMesh.receiveShadow = true;
+scene.add(wavesMesh);
+
+// Water volume (below surface)
+const waterVolume = new THREE.Mesh(
+  new THREE.BoxGeometry(280, 60, 280),
+  new THREE.MeshBasicMaterial({ color: 0x003366, transparent: true, opacity: 0.35 })
+);
+waterVolume.position.set(0, -30, 0);
+scene.add(waterVolume);
+
+// ═══════════════════════════════════════════
+//  BOAT
+// ═══════════════════════════════════════════
+const boatGroup = new THREE.Group();
+
+// Hull exterior (dark wood)
+const hullMat = new THREE.MeshPhongMaterial({ color: 0x3A2410, shininess: 30 });
+const hullProfile = new THREE.Shape();
+hullProfile.moveTo(-3.8, 0);
+hullProfile.lineTo(-3.5, -0.3);
+hullProfile.quadraticCurveTo(-3.8, -1.4, 0, -1.7);
+hullProfile.quadraticCurveTo(3.8, -1.4, 3.5, -0.3);
+hullProfile.lineTo(3.8, 0);
+hullProfile.closePath();
+const hullGeo = new THREE.ExtrudeGeometry(hullProfile, { depth:7.5, bevelEnabled:true, bevelThickness:0.3, bevelSize:0.22, bevelSegments:4 });
+const hullMesh = new THREE.Mesh(hullGeo, hullMat);
+hullMesh.rotation.y = Math.PI/2;
+hullMesh.position.set(-3.75, -0.1, 0);
+hullMesh.castShadow = true; hullMesh.receiveShadow = true;
+boatGroup.add(hullMesh);
+
+// Hull interior (lighter)
+const innerHullMat = new THREE.MeshPhongMaterial({ color: 0x5C3D20, shininess: 15 });
+const innerProfile = new THREE.Shape();
+innerProfile.moveTo(-3.3, 0.05);
+innerProfile.quadraticCurveTo(-3.4, -0.8, 0, -1.1);
+innerProfile.quadraticCurveTo(3.4, -0.8, 3.3, 0.05);
+innerProfile.closePath();
+const innerGeo = new THREE.ExtrudeGeometry(innerProfile, { depth:7.0, bevelEnabled:false });
+const innerMesh = new THREE.Mesh(innerGeo, innerHullMat);
+innerMesh.rotation.y = Math.PI/2;
+innerMesh.position.set(-3.5, -0.1, 0);
+boatGroup.add(innerMesh);
+
+// Deck planks
+const deckMat = new THREE.MeshPhongMaterial({ color: 0x7A5030, shininess: 20 });
+const deck = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.18, 6.2), deckMat);
+deck.position.set(0, 0.04, 0); deck.castShadow = true; deck.receiveShadow = true;
+boatGroup.add(deck);
+
+// Deck plank lines (detail)
+for (let i = -2.5; i <= 2.5; i += 1.0) {
+  const plank = new THREE.Mesh(
+    new THREE.BoxGeometry(7.3, 0.02, 0.06),
+    new THREE.MeshPhongMaterial({ color: 0x4A2808 })
+  );
+  plank.position.set(0, 0.14, i);
+  boatGroup.add(plank);
+}
+
+// Rim / gunwale
+const rimMat = new THREE.MeshPhongMaterial({ color: 0xC8A060, shininess: 60 });
+[-3.1, 3.1].forEach(zOff => {
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.22, 0.2), rimMat);
+  rim.position.set(0, 0.22, zOff);
+  boatGroup.add(rim);
+});
+// Bow/stern rims
+[-3.75, 3.75].forEach(xOff => {
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 6.0), rimMat);
+  rim.position.set(xOff, 0.22, 0);
+  boatGroup.add(rim);
+});
+
+// Bow point accent
+const bowMat = new THREE.MeshPhongMaterial({ color: 0xDDA040, shininess: 90 });
+const bow = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.8, 6), bowMat);
+bow.rotation.z = -Math.PI/2; bow.position.set(3.9, -0.3, 0);
+boatGroup.add(bow);
+
+// Small cabin / shelter
+const cabinMat = new THREE.MeshPhongMaterial({ color: 0x5A3A18, shininess: 20 });
+const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 2.8), cabinMat);
+cabin.position.set(-2.2, 0.83, 0); cabin.castShadow = true;
+boatGroup.add(cabin);
+// cabin roof
+const roofMat = new THREE.MeshPhongMaterial({ color: 0x8B2020, shininess: 15 });
+const roof = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.15, 3.0), roofMat);
+roof.position.set(-2.2, 1.55, 0);
+boatGroup.add(roof);
+// cabin window
+const winMat = new THREE.MeshPhongMaterial({ color: 0x88ccff, transparent:true, opacity:0.6, shininess:200 });
+const win = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.5, 0.7), winMat);
+win.position.set(-1.01, 0.9, 0.6);
+boatGroup.add(win);
+const win2 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.5, 0.7), winMat);
+win2.position.set(-1.01, 0.9, -0.6);
+boatGroup.add(win2);
+
+// Rope coil on deck
+const ropeMat = new THREE.MeshPhongMaterial({ color: 0xD4AA70, shininess: 10 });
+const ropeCoil = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.07, 6, 18), ropeMat);
+ropeCoil.position.set(-1.0, 0.18, -2.2); ropeCoil.rotation.x = Math.PI/2;
+boatGroup.add(ropeCoil);
+
+// Bucket
+const bucketMat = new THREE.MeshPhongMaterial({ color: 0x447799, shininess: 60 });
+const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.35, 10), bucketMat);
+bucket.position.set(1.5, 0.22, -2.4);
+boatGroup.add(bucket);
+
+// Life ring
+const ringMat = new THREE.MeshPhongMaterial({ color: 0xEE4444, shininess: 50 });
+const lifering = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.1, 10, 24), ringMat);
+lifering.position.set(-3.6, 0.6, 2.2); lifering.rotation.y = Math.PI/2;
+boatGroup.add(lifering);
+
+// ═══════════════════════════════════════════
+//  FISHERMAN (built from primitives)
+// ═══════════════════════════════════════════
+const skinMat  = new THREE.MeshPhongMaterial({ color: 0xC47840, shininess: 30 });
+const shirtMat = new THREE.MeshPhongMaterial({ color: 0x3D5A80, shininess: 15 });
+const pantsMat = new THREE.MeshPhongMaterial({ color: 0x1E2D45, shininess: 10 });
+const hatMat   = new THREE.MeshPhongMaterial({ color: 0xF0D880, shininess: 5 });
+const hatRimMat= new THREE.MeshPhongMaterial({ color: 0xE8C840, shininess: 5 });
+const shoeMat  = new THREE.MeshPhongMaterial({ color: 0x1A0A00, shininess: 40 });
+
+const manGroup = new THREE.Group();
+
+// ── Legs ──
+// Right leg
+const legRGroup = new THREE.Group();
+legRGroup.position.set(0.18, 0, 0.22);
+const upperLegR = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.55, 10), pantsMat);
+upperLegR.position.y = -0.27; legRGroup.add(upperLegR);
+const lowerLegRGroup = new THREE.Group(); lowerLegRGroup.position.y = -0.55;
+const lowerLegR = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.5, 10), pantsMat);
+lowerLegR.position.y = -0.25; lowerLegRGroup.add(lowerLegR);
+const footR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.28), shoeMat);
+footR.position.set(0, -0.55, 0.06); lowerLegRGroup.add(footR);
+legRGroup.add(lowerLegRGroup);
+manGroup.add(legRGroup);
+
+// Left leg
+const legLGroup = new THREE.Group();
+legLGroup.position.set(0.18, 0, -0.22);
+const upperLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.55, 10), pantsMat);
+upperLegL.position.y = -0.27; legLGroup.add(upperLegL);
+const lowerLegLGroup = new THREE.Group(); lowerLegLGroup.position.y = -0.55;
+const lowerLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.5, 10), pantsMat);
+lowerLegL.position.y = -0.25; lowerLegLGroup.add(lowerLegL);
+const footL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.28), shoeMat);
+footL.position.set(0, -0.55, -0.06); lowerLegLGroup.add(footL);
+legLGroup.add(lowerLegLGroup);
+manGroup.add(legLGroup);
+
+// ── Torso ──
+const torsoGroup = new THREE.Group();
+torsoGroup.position.set(0.18, 0, 0);
+const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.55, 12), shirtMat);
+torso.position.y = 0.55; torso.castShadow = true; torsoGroup.add(torso);
+// Chest detail
+const chest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.24), shirtMat);
+chest.position.set(0, 0.55, 0.11); torsoGroup.add(chest);
+// Belt
+const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.175, 0.08, 12), new THREE.MeshPhongMaterial({ color: 0x3A2800, shininess: 60 }));
+belt.position.y = 0.3; torsoGroup.add(belt);
+
+// ── Neck ──
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.18, 8), skinMat);
+neck.position.y = 0.88; torsoGroup.add(neck);
+
+// ── Head ──
+const headGroup = new THREE.Group();
+headGroup.position.y = 1.0;
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.195, 14, 12), skinMat);
+head.position.y = 0.05; head.castShadow = true; headGroup.add(head);
+// Face details
+const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), skinMat);
+noseMesh.position.set(0.195, 0.06, 0); headGroup.add(noseMesh);
+// Eyes
+[-0.1, 0.1].forEach(z => {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), new THREE.MeshPhongMaterial({ color: 0x1a0800 }));
+  eye.position.set(0.17, 0.1, z); headGroup.add(eye);
+});
+// Mustache
+const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.14), new THREE.MeshPhongMaterial({ color: 0x2A1500 }));
+mustache.position.set(0.196, 0.0, 0); headGroup.add(mustache);
+
+// ── Nón lá (Vietnamese conical hat) ──
+const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.45, 20), hatMat);
+hatCone.position.y = 0.3; headGroup.add(hatCone);
+const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.04, 20), hatRimMat);
+hatBrim.position.y = 0.12; headGroup.add(hatBrim);
+// Hat string
+const hatStr = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.35, 4), new THREE.MeshPhongMaterial({ color: 0x8B6030 }));
+hatStr.position.set(0, -0.07, 0.19); hatStr.rotation.x = 0.4; headGroup.add(hatStr);
+
+torsoGroup.add(headGroup);
+
+// ── Right Arm (CASTING ARM) ──
+const armRGroup = new THREE.Group(); // shoulder pivot
+armRGroup.position.set(0, 0.82, 0.32);
+const upperArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.38, 10), shirtMat);
+upperArmR.position.y = -0.19; armRGroup.add(upperArmR);
+const elbowRGroup = new THREE.Group(); elbowRGroup.position.y = -0.38;
+const lowerArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.32, 10), skinMat);
+lowerArmR.position.y = -0.16; elbowRGroup.add(lowerArmR);
+// Hand
+const handRGroup = new THREE.Group(); handRGroup.position.y = -0.33;
+const handR = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 7), skinMat);
+handR.scale.set(1.1, 0.8, 0.85); handRGroup.add(handR);
+elbowRGroup.add(handRGroup);
+armRGroup.add(elbowRGroup);
+torsoGroup.add(armRGroup);
+
+// ── Left Arm ──
+const armLGroup = new THREE.Group();
+armLGroup.position.set(0, 0.82, -0.32);
+const upperArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.38, 10), shirtMat);
+upperArmL.position.y = -0.19; armLGroup.add(upperArmL);
+const elbowLGroup = new THREE.Group(); elbowLGroup.position.y = -0.38;
+const lowerArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.32, 10), skinMat);
+lowerArmL.position.y = -0.16; elbowLGroup.add(lowerArmL);
+const handLGroup = new THREE.Group(); handLGroup.position.y = -0.33;
+const handL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 7), skinMat);
+handL.scale.set(1.1, 0.8, 0.85); handLGroup.add(handL);
+elbowLGroup.add(handLGroup);
+armLGroup.add(elbowLGroup);
+torsoGroup.add(armLGroup);
+
+manGroup.add(torsoGroup);
+
+// Place fisherman on boat deck (front-left, mũi thuyền, không bị cabin che)
+manGroup.position.set(2.6, 1.18, -2.4);
+manGroup.rotation.y = 2.4; // mặt ra ngoài bên trái-trước
+boatGroup.add(manGroup);
+
+// ═══════════════════════════════════════════
+//  FISHING ROD (attached to right hand)
+// ═══════════════════════════════════════════
+const rodGroup = new THREE.Group();
+const rodCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(0.1, 0.8, 0),
+  new THREE.Vector3(0.22, 1.8, 0.05),
+  new THREE.Vector3(0.48, 3.2, 0.12),
+  new THREE.Vector3(0.85, 4.8, 0.25)
+]);
+const rodMesh = new THREE.Mesh(
+  new THREE.TubeGeometry(rodCurve, 24, 0.025, 8, false),
+  new THREE.MeshPhongMaterial({ color: 0x7A5C3A, shininess: 80 })
+);
+rodGroup.add(rodMesh);
+// Handle grip
+const grip = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.04, 0.034, 0.9, 10),
+  new THREE.MeshPhongMaterial({ color: 0x7A0000, shininess: 40 })
+);
+grip.position.set(0.02, 0.42, 0); grip.rotation.z = 0.12; rodGroup.add(grip);
+// Reel
+const reelBody = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.075, 0.075, 0.28, 12),
+  new THREE.MeshPhongMaterial({ color: 0x2A2E34, shininess: 90 })
+);
+reelBody.rotation.z = Math.PI/2; reelBody.position.set(0.14, 0.92, 0); rodGroup.add(reelBody);
+const reelRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.18, 0.035, 10, 22),
+  new THREE.MeshPhongMaterial({ color: 0xC8B800, shininess: 180 })
+);
+reelRing.rotation.y = Math.PI/2; reelRing.position.set(0.17, 0.93, 0); rodGroup.add(reelRing);
+// Guides
+for (let t of [0.25, 0.5, 0.72]) {
+  const p = rodCurve.getPoint(t);
+  const guide = new THREE.Mesh(
+    new THREE.TorusGeometry(0.046 - t*0.012, 0.009, 6, 14),
+    new THREE.MeshPhongMaterial({ color: 0xC8C8C8, shininess: 130 })
+  );
+  guide.position.copy(p); guide.rotation.y = Math.PI/2; guide.rotation.z = 0.25; rodGroup.add(guide);
+}
+// Tip anchor point
+const rodTip = new THREE.Object3D();
+rodTip.position.copy(rodCurve.getPoint(1));
+rodGroup.add(rodTip);
+
+// Attach rod to right hand
+handRGroup.add(rodGroup);
+rodGroup.position.set(-0.04, 0.06, 0.02);
+rodGroup.rotation.set(-0.1, 0.0, -0.2);
+rodGroup.scale.setScalar(0.32);
+
+// ═══════════════════════════════════════════
+//  FISHING LINE + LURE
+// ═══════════════════════════════════════════
+const lineGroup = new THREE.Group();
+scene.add(lineGroup);
+
+const tipWorldPos = new THREE.Vector3();
+
+// Game hook position override
+let _hookXOverride = null, _hookZOverride = null;
+// Store last hook world position for game collision
+const lastHookWorld = new THREE.Vector3();
+
+function buildLine(hookWorldY) {
+  // Clear old line
+  while (lineGroup.children.length > 0) lineGroup.remove(lineGroup.children[0]);
+
+  rodTip.getWorldPosition(tipWorldPos);
+
+  // Line endpoint – game override or default cast
+  const endX = (_hookXOverride !== null) ? _hookXOverride : tipWorldPos.x - 1.2;
+  const endY = hookWorldY;
+  const endZ = (_hookZOverride !== null) ? _hookZOverride : tipWorldPos.z - 0.8;
+  lastHookWorld.set(endX, endY, endZ);
+
+  // Catenary-like line
+  const pts = [];
+  const slack = Math.max(0.4, (tipWorldPos.y - hookWorldY) * 0.08);
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const x = THREE.MathUtils.lerp(tipWorldPos.x, endX, t);
+    const z = THREE.MathUtils.lerp(tipWorldPos.z, endZ, t);
+    const sag = Math.sin(t * Math.PI) * slack;
+    const y = THREE.MathUtils.lerp(tipWorldPos.y, endY, t) - sag;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+  const lineCurve = new THREE.CatmullRomCurve3(pts);
+  const lineGeo = new THREE.TubeGeometry(lineCurve, pts.length, 0.012, 4, false);
+  const lineMesh = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: 0xdddddd, transparent: true, opacity: 0.85 }));
+  lineGroup.add(lineMesh);
+
+  // Lure/hook at end
+  const lure = new THREE.Group();
+  // Body
+  const lureBody = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 12, 8),
+    new THREE.MeshPhongMaterial({ color: 0x225588, shininess: 160 })
+  );
+  lureBody.scale.set(0.7, 1.5, 0.6); lure.add(lureBody);
+  // Color stripe
+  const stripe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13, 0.13, 0.1, 10),
+    new THREE.MeshPhongMaterial({ color: 0xFF4400, shininess: 100 })
+  );
+  stripe.position.y = 0.05; lure.add(stripe);
+  // Tail
+  const lureTail = new THREE.Mesh(
+    new THREE.ConeGeometry(0.1, 0.2, 4),
+    new THREE.MeshPhongMaterial({ color: 0xFFCC00, shininess: 120 })
+  );
+  lureTail.position.y = -0.25; lure.add(lureTail);
+  // Hook
+  const hookCurve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(0, -0.28, 0),
+    new THREE.Vector3(0.16, -0.38, 0),
+    new THREE.Vector3(0.16, -0.22, 0)
+  );
+  const hookGeo = new THREE.TubeGeometry(hookCurve, 10, 0.018, 6, false);
+  lure.add(new THREE.Mesh(hookGeo, new THREE.MeshPhongMaterial({ color: 0xC8C8C8, shininess: 200 })));
+
+  lure.position.set(endX, endY, endZ);
+  lineGroup.add(lure);
+}
+
+// ═══════════════════════════════════════════
+//  GUPPY FISH (Layer 1 – Shallow)
+// ═══════════════════════════════════════════
+function makeGuppy(spec) {
+  const { bodyColor, bodyColor2, tailColor1, tailColor2, tailStyle } = spec;
+  const s = spec.scale || 1.0;
+  const g = new THREE.Group();
+
+  const bodyMat  = new THREE.MeshPhongMaterial({ color: bodyColor, shininess: 160, specular: 0xaaccff });
+  const bodyMat2 = bodyColor2
+    ? new THREE.MeshPhongMaterial({ color: bodyColor2, shininess: 160, specular: 0xaaccff })
+    : bodyMat;
+  const tailMat1 = new THREE.MeshPhongMaterial({
+    color: tailColor1, shininess: 80, transparent: true, opacity: 0.88,
+    side: THREE.DoubleSide,
+    emissive: new THREE.Color(tailColor1).multiplyScalar(0.14)
+  });
+  const tailMat2 = new THREE.MeshPhongMaterial({
+    color: tailColor2 || tailColor1, shininess: 80, transparent: true, opacity: 0.75,
+    side: THREE.DoubleSide,
+    emissive: new THREE.Color(tailColor2 || tailColor1).multiplyScalar(0.1)
+  });
+
+  // ── Body ──
+  const bodyGeo = new THREE.SphereGeometry(0.22*s, 14, 10);
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.scale.set(2.6, 1.0, 0.72); body.castShadow = true;
+  g.add(body);
+
+  // Rear body tint (tuxedo / cobra style)
+  if (bodyColor2) {
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.22*s, 12, 8), bodyMat2);
+    b2.scale.set(1.4, 0.96, 0.68);
+    b2.position.x = -0.24*s;
+    g.add(b2);
+  }
+
+  // ── Head ──
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.19*s, 10, 8), bodyMat);
+  headMesh.scale.set(1.1, 0.92, 0.86); headMesh.position.x = 0.43*s;
+  g.add(headMesh);
+
+  // Mouth
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.042*s,6,4), new THREE.MeshPhongMaterial({ color: 0xCC9977 }));
+  mouth.position.set(0.61*s, -0.02*s, 0);
+  g.add(mouth);
+
+  // ── Peduncle (tail stalk) ──
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.065*s, 0.11*s, 0.28*s, 8), bodyMat);
+  ped.rotation.z = Math.PI/2; ped.position.x = -0.57*s;
+  g.add(ped);
+
+  // ── Fan tail ──
+  const tailGroup = new THREE.Group();
+  tailGroup.position.x = -0.71*s;
+
+  function buildFan(h, w, spread, segs) {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    for (let i = 0; i <= segs; i++) {
+      const a = -spread/2 + (i/segs)*spread;
+      sh.lineTo(Math.cos(a)*w, Math.sin(a)*h);
+    }
+    sh.closePath();
+    return new THREE.ShapeGeometry(sh, segs);
+  }
+
+  let tH = 0.54*s, tW = 0.40*s, spread = Math.PI*0.92;
+  if (tailStyle === 'delta') { tH = 0.64*s; tW = 0.50*s; spread = Math.PI*1.08; }
+  if (tailStyle === 'veil')  { tH = 0.74*s; tW = 0.44*s; spread = Math.PI*0.82; }
+  if (tailStyle === 'sword') { tH = 0.68*s; tW = 0.24*s; spread = Math.PI*0.65; }
+
+  const outerFan = new THREE.Mesh(buildFan(tH, tW, spread, 20), tailMat1);
+  outerFan.rotation.y = Math.PI/2; tailGroup.add(outerFan);
+
+  const innerFan = new THREE.Mesh(buildFan(tH*0.60, tW*0.62, spread*0.74, 14), tailMat2);
+  innerFan.rotation.y = Math.PI/2; innerFan.position.z = 0.006*s; tailGroup.add(innerFan);
+
+  // Tail vein lines (thin rays)
+  const rayMat = new THREE.MeshBasicMaterial({ color: tailColor1, transparent: true, opacity: 0.35 });
+  const rayCount = 7;
+  for (let r = 0; r < rayCount; r++) {
+    const a = -spread/2 + (r/(rayCount-1))*spread;
+    const rayLen = tH * (0.55 + 0.45*Math.abs(Math.cos(a)));
+    const ray = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.006*s, 0.003*s, rayLen, 3),
+      rayMat
+    );
+    const mid = a;
+    ray.position.set(0, Math.sin(mid)*rayLen*0.5, Math.cos(mid)*rayLen*0.5);
+    ray.rotation.x = -(Math.PI/2 - mid);
+    ray.rotation.y = Math.PI/2;
+    tailGroup.add(ray);
+  }
+
+  g.add(tailGroup);
+
+  // ── Dorsal fin ──
+  const dSh = new THREE.Shape();
+  dSh.moveTo(0.28*s, 0); dSh.quadraticCurveTo(0.06*s, 0.32*s, -0.20*s, 0.28*s);
+  dSh.lineTo(-0.20*s, 0); dSh.closePath();
+  const dorsalFin = new THREE.Mesh(new THREE.ShapeGeometry(dSh, 8), tailMat1);
+  dorsalFin.position.set(0.04*s, 0.21*s, 0.01*s);
+  g.add(dorsalFin);
+
+  // ── Pectoral fins ──
+  const pSh = new THREE.Shape();
+  pSh.moveTo(0,0); pSh.lineTo(0.24*s, -0.04*s); pSh.lineTo(0.14*s, 0.17*s); pSh.closePath();
+  [-0.15*s, 0.15*s].forEach(z => {
+    const pec = new THREE.Mesh(new THREE.ShapeGeometry(pSh, 5),
+      new THREE.MeshPhongMaterial({ color: tailColor1, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+    pec.position.set(0.28*s, -0.12*s, z);
+    pec.rotation.y = z > 0 ? 0.35 : -0.35;
+    g.add(pec);
+  });
+
+  // ── Anal fin ──
+  const aSh = new THREE.Shape();
+  aSh.moveTo(0,0); aSh.lineTo(-0.24*s, 0); aSh.lineTo(-0.09*s, -0.22*s); aSh.closePath();
+  const analFin = new THREE.Mesh(new THREE.ShapeGeometry(aSh, 5), tailMat1);
+  analFin.position.set(-0.05*s, -0.20*s, 0.01*s);
+  g.add(analFin);
+
+  // ── Eye ──
+  const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.068*s,8,6),
+    new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 300 }));
+  eyeW.position.set(0.55*s, 0.10*s, 0.17*s); g.add(eyeW);
+  const eyeP = new THREE.Mesh(new THREE.SphereGeometry(0.04*s,6,5),
+    new THREE.MeshBasicMaterial({ color: 0x090909 }));
+  eyeP.position.set(0.60*s, 0.10*s, 0.196*s); g.add(eyeP);
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.018*s,4,4),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  glint.position.set(0.615*s, 0.116*s, 0.212*s); g.add(glint);
+
+  // ── Iridescent body sheen ──
+  const sheenMesh = new THREE.Mesh(new THREE.SphereGeometry(0.225*s,12,8),
+    new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, shininess: 400, specular: 0xffffff }));
+  sheenMesh.scale.set(2.58, 0.98, 0.7); g.add(sheenMesh);
+
+  // Save ref for tail animation
+  g.userData.tailGroup = tailGroup;
+  return g;
+}
+
+// ─── 12 Guppy species ───
+const GUPPY_SPECS = [
+  { bodyColor:0x1155EE, bodyColor2:0x0033BB, tailColor1:0x33AAFF, tailColor2:0x0055CC, tailStyle:'delta',  scale:1.0  }, // Neon Blau
+  { bodyColor:0x161620, bodyColor2:0xCCAA00, tailColor1:0xFFCC00, tailColor2:0xFF8800, tailStyle:'fan',    scale:1.05 }, // Tuxedo Gold
+  { bodyColor:0xDD5500, bodyColor2:0x882200, tailColor1:0xFF2200, tailColor2:0xBB0000, tailStyle:'veil',   scale:0.95 }, // Cobra Rot
+  { bodyColor:0xCCBB88, bodyColor2:0xFFDDAA, tailColor1:0xFF6600, tailColor2:0xFFAA00, tailStyle:'fan',    scale:1.0  }, // Flamme Metallic
+  { bodyColor:0x003399, bodyColor2:0x0055CC, tailColor1:0x0077FF, tailColor2:0x0033BB, tailStyle:'delta',  scale:1.1  }, // Moskau Blau
+  { bodyColor:0xEE8833, bodyColor2:null,      tailColor1:0xFF1100, tailColor2:0xCC0000, tailStyle:'fan',    scale:0.92 }, // Rot Blond
+  { bodyColor:0xFFCC44, bodyColor2:0xDDAA22, tailColor1:0xFFAA00, tailColor2:0xFF7700, tailStyle:'veil',   scale:1.0  }, // Gold Blond
+  { bodyColor:0x2244BB, bodyColor2:0x1133AA, tailColor1:0xFF0033, tailColor2:0xCC0022, tailStyle:'sword',  scale:0.95 }, // Neon Rot
+  { bodyColor:0x22AAAA, bodyColor2:0x8833CC, tailColor1:0xFF6600, tailColor2:0x33AAFF, tailStyle:'delta',  scale:1.05 }, // Regenbogen
+  { bodyColor:0x009999, bodyColor2:0x006688, tailColor1:0x0077FF, tailColor2:0x003399, tailStyle:'fan',    scale:0.98 }, // Cobra Blau
+  { bodyColor:0x161620, bodyColor2:0x553344, tailColor1:0xFF44AA, tailColor2:0xCC2288, tailStyle:'veil',   scale:0.93 }, // Tuxedo Pink
+  { bodyColor:0xAACC44, bodyColor2:0x88AA22, tailColor1:0xDDFF00, tailColor2:0xBBCC00, tailStyle:'fan',    scale:0.90 }, // Lemon
+];
+
+// Layer 1: Shallow – Guppy fish
+const layer1 = [];
+GUPPY_SPECS.forEach((spec, i) => {
+  const fish = makeGuppy(spec);
+  const angle   = Math.random() * Math.PI * 2;
+  const speed   = 0.28 + Math.random() * 0.22;
+  const orbitR  = 5  + Math.random() * 8;
+  const y       = -3.5 - Math.random() * 3.5;
+  const orbitZ  = -5 + (Math.random()-0.5)*6;
+  const wobble  = Math.random() * 100;
+  Object.assign(fish.userData, { angle, speed, orbitR, y, orbitZ, wobble });
+  fish.position.set(Math.cos(angle)*orbitR, y, Math.sin(angle)*orbitR + orbitZ);
+  scene.add(fish);
+  layer1.push(fish);
+});
+
+// ─── Generic fish for deeper layers ───
+function makeFish(color, scale, y, speed, orbitR, orbitZ = -5) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshPhongMaterial({ color, shininess: 80 });
+  const bodyGeo = new THREE.SphereGeometry(0.5*scale, 10, 7);
+  bodyGeo.scale(2.2, 0.9, 0.75);
+  g.add(new THREE.Mesh(bodyGeo, mat));
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42*scale, 0.65*scale, 4), mat);
+  tail.rotation.z = Math.PI/2; tail.position.x = -1.15*scale; g.add(tail);
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.22*scale, 0.45*scale, 4), mat);
+  fin.rotation.z = -0.3; fin.position.set(0.2*scale, 0.45*scale, 0); g.add(fin);
+  [-0.3, 0.3].forEach(z => {
+    const sf = new THREE.Mesh(new THREE.ConeGeometry(0.14*scale, 0.35*scale, 4), mat);
+    sf.rotation.set(Math.PI/2, 0, 0.3); sf.position.set(0.3*scale, 0, z*scale); g.add(sf);
+  });
+  const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.09*scale,6,5), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  eyeW.position.set(0.88*scale, 0.16*scale, 0.3*scale); g.add(eyeW);
+  const eyeP = new THREE.Mesh(new THREE.SphereGeometry(0.05*scale,4,4), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+  eyeP.position.set(0.96*scale, 0.16*scale, 0.32*scale); g.add(eyeP);
+  const angle = Math.random() * Math.PI * 2;
+  g.userData = { angle, speed, orbitR, y, orbitZ, wobble: Math.random()*100 };
+  g.position.set(Math.cos(angle)*orbitR, y, Math.sin(angle)*orbitR + orbitZ);
+  scene.add(g); return g;
+}
+
+// Layer 2: Mid (y: -16 to -24) – cool blues/greens
+const layer2 = [];
+const l2colors = [0x00CED1, 0x1E90FF, 0x20C030, 0x44BBFF, 0x00AA88, 0x8888FF];
+for (let i = 0; i < 8; i++) {
+  layer2.push(makeFish(l2colors[i%6], 0.65+Math.random()*0.35, -18-Math.random()*5, 0.22+Math.random()*0.12, 10+Math.random()*8, -8+Math.random()*4));
+}
+
+// Layer 3: Deep (y: -32 to -40) – dark/bioluminescent
+const layer3 = [];
+const l3colors = [0x556677, 0x224488, 0x4466AA, 0x334455, 0x003366];
+for (let i = 0; i < 6; i++) {
+  layer3.push(makeFish(l3colors[i%5], 1.3+Math.random()*0.7, -34-Math.random()*5, 0.1+Math.random()*0.07, 13+Math.random()*9, -6+Math.random()*4));
+}
+
+// Bioluminescent jellyfish (deep layer)
+function makeJellyfish(x, y, z) {
+  const g = new THREE.Group();
+  const bellMat = new THREE.MeshPhongMaterial({ color: 0x8844AA, transparent:true, opacity:0.65, shininess:140, emissive:0x220066, emissiveIntensity:0.4 });
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), bellMat);
+  bell.scale.set(1, 0.7, 1); g.add(bell);
+  for (let i = 0; i < 8; i++) {
+    const t = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.01, 0.8+Math.random()*0.8, 4),
+      new THREE.MeshPhongMaterial({ color: 0xAA66CC, transparent:true, opacity:0.5 })
+    );
+    const a = (i/8)*Math.PI*2;
+    t.position.set(Math.cos(a)*0.3, -0.6-Math.random()*0.3, Math.sin(a)*0.3);
+    g.add(t);
+  }
+  g.position.set(x, y, z);
+  g.userData = { baseY: y, t: Math.random()*100 };
+  scene.add(g); return g;
+}
+const jellyfish = [];
+for (let i = 0; i < 5; i++) {
+  jellyfish.push(makeJellyfish((Math.random()-0.5)*25, -28-Math.random()*12, -5+(Math.random()-0.5)*20));
+}
+
+// ═══════════════════════════════════════════
+//  CORAL & SEABED
+// ═══════════════════════════════════════════
+// Seabed
+const seabedGeo = new THREE.PlaneGeometry(300, 300, 60, 60);
+seabedGeo.rotateX(-Math.PI/2);
+const posArr = seabedGeo.attributes.position.array;
+for (let i = 0; i < posArr.length; i += 3) {
+  posArr[i+1] = (Math.random()-0.5)*1.2;
+}
+seabedGeo.computeVertexNormals();
+const seabed = new THREE.Mesh(seabedGeo, new THREE.MeshPhongMaterial({ color: 0x1A0D06, shininess: 3 }));
+seabed.position.y = -52;
+scene.add(seabed);
+
+// Rocks
+for (let i = 0; i < 25; i++) {
+  const r = 0.5+Math.random()*1.8;
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(r, 0),
+    new THREE.MeshPhongMaterial({ color: 0x222222+Math.floor(Math.random()*0x1A1A1A), shininess: 5 })
+  );
+  rock.position.set((Math.random()-0.5)*50, -52+r*0.6, (Math.random()-0.5)*50);
+  rock.rotation.set(Math.random()*6, Math.random()*6, Math.random()*6);
+  scene.add(rock);
+}
+
+// Coral groups
+function makeCoral(x, z, depth) {
+  const g = new THREE.Group();
+  const colors = [0xCC3344, 0xFF6644, 0xFFAA22, 0x44DDAA, 0xEE44AA];
+  const c = colors[Math.floor(Math.random()*colors.length)];
+  const m = new THREE.MeshPhongMaterial({ color: c, shininess: 40, emissive: new THREE.Color(c).multiplyScalar(0.1) });
+  const h = 0.5 + Math.random()*1.2;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, h, 6), m);
+  stem.position.y = depth + h/2; g.add(stem);
+  for (let b = 0; b < 3+Math.floor(Math.random()*4); b++) {
+    const br = new THREE.Mesh(new THREE.SphereGeometry(0.15+Math.random()*0.15, 6, 5), m);
+    const ba = (b/5)*Math.PI*2 + Math.random();
+    br.position.set(x + Math.cos(ba)*0.3, depth + h*0.7 + Math.random()*0.4, z + Math.sin(ba)*0.3);
+    scene.add(br);
+  }
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+for (let i = 0; i < 30; i++) {
+  makeCoral((Math.random()-0.5)*55, (Math.random()-0.5)*55, -52);
+}
+
+// Seaweed
+function makeSeaweed(x, z) {
+  const mat = new THREE.MeshPhongMaterial({ color: 0x1A6A2A, shininess: 5 });
+  for (let s = 0; s < 6; s++) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.9, 5), mat);
+    seg.position.set(x + Math.sin(s*1.4)*0.18, -52 + s*0.85 + 0.4, z + Math.cos(s*1.3)*0.16);
+    seg.rotation.z = Math.sin(s*0.8)*0.2;
+    scene.add(seg);
+  }
+}
+for (let i = 0; i < 25; i++) {
+  makeSeaweed((Math.random()-0.5)*55, (Math.random()-0.5)*55);
+}
+
+// ═══════════════════════════════════════════
+//  TREASURE CHEST
+// ═══════════════════════════════════════════
+const chestGroup = new THREE.Group();
+const woodMat = new THREE.MeshPhongMaterial({ color: 0x6B3310, shininess: 20 });
+const goldMat = new THREE.MeshPhongMaterial({ color: 0xDAA520, shininess: 180, emissive: 0x443300 });
+
+const chestBase = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.2, 2.5), woodMat);
+chestGroup.add(chestBase);
+// Metal bands
+[-.8, 0, .8].forEach(xOff => {
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, 2.6), goldMat);
+  band.position.x = xOff; chestGroup.add(band);
+});
+const chestLid = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.1, 2.5), new THREE.MeshPhongMaterial({ color: 0x8B4513, shininess: 25 }));
+chestLid.position.y = 1.65; chestGroup.add(chestLid);
+const lock = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.22), goldMat);
+lock.position.set(0, 0.25, 1.26); chestGroup.add(lock);
+const lockArch = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 14, Math.PI), goldMat);
+lockArch.position.set(0, 0.55, 1.26); chestGroup.add(lockArch);
+
+const goldGlow = new THREE.PointLight(0xFFD700, 0, 20);
+goldGlow.position.set(0, 3, 0); chestGroup.add(goldGlow);
+
+chestGroup.position.set(2, -52, -4);
+scene.add(chestGroup);
+
+// Gold coins spray
+const coinParticles = [];
+for (let i = 0; i < 30; i++) {
+  const coin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.06, 10),
+    new THREE.MeshPhongMaterial({ color: 0xFFD700, shininess: 220, emissive: 0x443300 })
+  );
+  coin.position.copy(chestGroup.position);
+  coin.userData = {
+    vel: new THREE.Vector3((Math.random()-0.5)*0.08, Math.random()*0.12+0.04, (Math.random()-0.5)*0.08),
+    active: false, basePos: chestGroup.position.clone()
+  };
+  coin.visible = false;
+  scene.add(coin);
+  coinParticles.push(coin);
+}
+
+// ═══════════════════════════════════════════
+//  BUBBLES
+// ═══════════════════════════════════════════
+const BUBBLE_N = 280;
+const bGeo = new THREE.BufferGeometry();
+const bArr = new Float32Array(BUBBLE_N*3);
+const bSpeed = [];
+for (let i = 0; i < BUBBLE_N; i++) {
+  bArr[i*3]   = (Math.random()-0.5)*70;
+  bArr[i*3+1] = Math.random()*-55;
+  bArr[i*3+2] = (Math.random()-0.5)*50;
+  bSpeed.push(0.025+Math.random()*0.045);
+}
+bGeo.setAttribute('position', new THREE.BufferAttribute(bArr, 3));
+const bubbles = new THREE.Points(bGeo, new THREE.PointsMaterial({ color: 0xaaddff, size: 0.22, transparent: true, opacity: 0.4, sizeAttenuation: true }));
+scene.add(bubbles);
+
+// ═══════════════════════════════════════════
+//  BG COLORS PER SECTION
+// ═══════════════════════════════════════════
+const BG = [
+  new THREE.Color(0x87CEEB),  // sky
+  new THREE.Color(0x0099CC),  // shallow
+  new THREE.Color(0x005B96),  // mid
+  new THREE.Color(0x002050),  // deep
+  new THREE.Color(0x000A1A),  // abyss
+];
+
+// Layer labels
+const LAYER_LABELS = [
+  '🌅 Mặt biển – 0m',
+  '🐠 Vùng nước nông – 0–20m',
+  '🐟 Tầng giữa – 20–100m',
+  '🦈 Vùng nước sâu – 100–300m',
+  '🏆 Vực thẳm – 300m+'
+];
+
+// ═══════════════════════════════════════════
+//  BOAT POSITION
+// ═══════════════════════════════════════════
+boatGroup.position.set(8, 0.55, -3);
+boatGroup.rotation.y = -0.3;
+scene.add(boatGroup);
+
+// ═══════════════════════════════════════════
+//  ANIMATION STATE
+// ═══════════════════════════════════════════
+let hookDepth = 0.5;        // how far hook is from rod tip
+let castPhase = 0;          // 0=standing, 1=fully cast
+let lastSection = -1;
+let coinTimer = 0;
+
+// Standing pose for arm
+const POSE_STAND = { shoulderX: 0.3, shoulderZ: -0.25, elbowX: 0.55, wristRot: 0.1 };
+// Backswing pose
+const POSE_BACK  = { shoulderX: -1.4, shoulderZ: -0.35, elbowX: 1.1, wristRot: -0.2 };
+// Cast (follow-through) pose
+const POSE_CAST  = { shoulderX: 1.1, shoulderZ: -0.20, elbowX: 0.3, wristRot: 0.05 };
+// Holding (post-cast) pose
+const POSE_HOLD  = { shoulderX: 0.65, shoulderZ: -0.22, elbowX: 0.4, wristRot: 0.0 };
+
+function lerpPose(a, b, t) {
+  return {
+    shoulderX: a.shoulderX + (b.shoulderX - a.shoulderX) * t,
+    shoulderZ: a.shoulderZ + (b.shoulderZ - a.shoulderZ) * t,
+    elbowX:    a.elbowX    + (b.elbowX    - a.elbowX)    * t,
+    wristRot:  a.wristRot  + (b.wristRot  - a.wristRot)  * t,
+  };
+}
+
+// ═══════════════════════════════════════════
+//  ANIMATE
+// ═══════════════════════════════════════════
+let time = 0;
+const _tmpVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  time += dt;
+
+  const maxScroll = (TOTAL_SECTIONS - 1) * window.innerHeight;
+  const progress = Math.min(scrollY / maxScroll, 1);
+  const section = progress * (TOTAL_SECTIONS - 1);
+
+  // ── Background & fog color ──
+  const si = Math.min(Math.floor(section), BG.length-2);
+  const sf = section - si;
+  const bgC = new THREE.Color().lerpColors(BG[si], BG[si+1], sf);
+  renderer.setClearColor(bgC, 1);
+  document.body.style.background = '#'+bgC.getHexString();
+  skyMat.color.copy(bgC);
+  scene.fog.color.copy(bgC);
+  scene.fog.density = 0.005 + section * 0.006;
+
+  // ── Camera dive ──
+  const targetCamY = section * -12;
+  const targetCamZ = 20 - section * 1.5;
+  camera.position.y += (targetCamY - camera.position.y) * 0.055;
+  camera.position.z += (targetCamZ - camera.position.z) * 0.04;
+  camera.lookAt(0, camera.position.y - 1, 0);
+
+  // ── Waves ──
+  const wPos = waveGeo.attributes.position.array;
+  for (let i = 0; i < wPos.length; i += 3) {
+    const x = wPos[i], z = wPos[i+2];
+    wPos[i+1] = Math.sin(x*0.22+time*1.1)*0.55 + Math.sin(z*0.3+time*0.85)*0.4 + Math.cos(x*0.18+z*0.12+time*0.7)*0.28;
+  }
+  waveGeo.attributes.position.needsUpdate = true;
+  waveGeo.computeVertexNormals();
+
+  // ── Boat bob & rock ──
+  const wx = Math.sin(boatGroup.position.x*0.22+time*1.1)*0.55 + Math.sin(boatGroup.position.z*0.3+time*0.85)*0.4;
+  boatGroup.position.y = 0.55 + wx*0.7;
+  boatGroup.rotation.z = Math.sin(time*0.7)*0.038;
+  boatGroup.rotation.x = Math.sin(time*0.55)*0.022;
+
+  // ── Clouds drift ──
+  clouds.forEach((c, i) => {
+    c.position.x += 0.007 * (i%2===0?1:-0.6);
+    if (c.position.x > 42) c.position.x = -42;
+    if (c.position.x < -42) c.position.x = 42;
+    c.position.y = 16 + Math.sin(time*0.25+i)*0.5;
+  });
+
+  // ── CASTING ANIMATION ──
+  // castPhase: 0.0-0.12 = standing, 0.12-0.28 = backswing, 0.28-0.45 = forward, 0.45+ = hold
+  castPhase = section / (TOTAL_SECTIONS - 1);
+  const cp = castPhase;
+
+  let pose;
+  if (cp < 0.08) {
+    pose = POSE_STAND;
+  } else if (cp < 0.22) {
+    // Backswing
+    const t = (cp - 0.08) / 0.14;
+    pose = lerpPose(POSE_STAND, POSE_BACK, Math.min(t, 1));
+  } else if (cp < 0.38) {
+    // Forward cast (fast)
+    const t = (cp - 0.22) / 0.16;
+    pose = lerpPose(POSE_BACK, POSE_CAST, Math.min(t, 1));
+  } else {
+    // Hold
+    const t = Math.min((cp - 0.38) / 0.15, 1);
+    pose = lerpPose(POSE_CAST, POSE_HOLD, t);
+  }
+
+  armRGroup.rotation.x = pose.shoulderX;
+  armRGroup.rotation.z = pose.shoulderZ;
+  elbowRGroup.rotation.x = pose.elbowX;
+  handRGroup.rotation.x = pose.wristRot;
+
+  // Left arm counter-balance
+  armLGroup.rotation.x = -pose.shoulderX * 0.4 + 0.2;
+  armLGroup.rotation.z = pose.shoulderZ * 0.3 - 0.1;
+  elbowLGroup.rotation.x = 0.5;
+
+  // Subtle body lean into cast
+  torsoGroup.rotation.z = -pose.shoulderX * 0.04;
+
+  // Head follows: look at where hook will go when casting
+  headGroup.rotation.x = cp > 0.2 && cp < 0.6 ? 0.15 : 0.0;
+  headGroup.rotation.y = -0.12;
+
+  // ── Hook depth control ──
+  // After cast (section > 0.4), hook sinks proportionally
+  let targetHookWorldY;
+  if (section < 0.5) {
+    targetHookWorldY = 0.2; // still at surface / just entering water
+  } else {
+    // section 0.5 → 4 maps hook from surface (0) to seabed (-50)
+    const sinkProgress = (section - 0.5) / (TOTAL_SECTIONS - 1 - 0.5);
+    targetHookWorldY = -sinkProgress * 50;
+  }
+
+  // Smooth follow
+  const currentHookWorldY = tipWorldPos.y - hookDepth;
+  const newHookWorldY = currentHookWorldY + (targetHookWorldY - currentHookWorldY) * 0.04;
+  rodTip.getWorldPosition(tipWorldPos);
+  hookDepth = tipWorldPos.y - newHookWorldY;
+  hookDepth = Math.max(0.2, hookDepth);
+  buildLine(newHookWorldY);
+
+  // ── Fish swim ──
+  layer1.forEach(f => {
+    const d = f.userData;
+    d.angle += d.speed * 0.016;
+    f.position.x = Math.cos(d.angle) * d.orbitR;
+    f.position.z = Math.sin(d.angle) * d.orbitR + d.orbitZ;
+    f.position.y = d.y + Math.sin(time*0.8+d.wobble)*0.55;
+    f.rotation.y = -d.angle - Math.PI/2;
+    f.rotation.z = Math.sin(time*2.4+d.wobble)*0.06;
+    // Tail wave
+    if (d.tailGroup) {
+      d.tailGroup.rotation.y = Math.sin(time*4.0+d.wobble)*0.28;
+      d.tailGroup.rotation.z = Math.sin(time*2.2+d.wobble)*0.06;
+    }
+  });
+  const allFish = [...layer2, ...layer3];
+  allFish.forEach(f => {
+    const d = f.userData;
+    d.angle += d.speed * 0.016;
+    f.position.x = Math.cos(d.angle) * d.orbitR;
+    f.position.z = Math.sin(d.angle) * d.orbitR + d.orbitZ;
+    f.position.y = d.y + Math.sin(time*0.8+d.wobble)*0.6;
+    f.rotation.y = -d.angle - Math.PI/2;
+    f.rotation.z = Math.sin(time*2.2+d.wobble)*0.07;
+  });
+  // Visibility by depth
+  layer1.forEach(f => f.visible = section > 0.2 && section < 3.2);
+  layer2.forEach(f => f.visible = section > 1.2 && section < 4.0);
+  layer3.forEach(f => f.visible = section > 2.2);
+
+  // ── Jellyfish pulse ──
+  jellyfish.forEach(j => {
+    j.userData.t += dt;
+    j.position.y = j.userData.baseY + Math.sin(j.userData.t*0.6)*1.0;
+    j.rotation.y += dt*0.3;
+    j.children.forEach((c, ci) => {
+      if (ci > 0) c.position.y = -0.6 - Math.abs(Math.sin(j.userData.t*1.2+ci*0.5))*0.5;
+    });
+  });
+
+  // ── Treasure chest animation ──
+  const chestProg = Math.max(0, (section - 3.5) / 0.8);
+  chestGroup.scale.setScalar(1 + chestProg * 1.8);
+  chestGroup.position.y = -52 + chestProg * 6;
+  chestLid.rotation.x = -chestProg * 0.9;
+  chestLid.position.y = 1.65 + Math.sin(chestProg*Math.PI*0.5)*0.8;
+  goldGlow.intensity = chestProg * 5;
+
+  // Coins spray
+  if (chestProg > 0.1) {
+    coinTimer += dt;
+    coinParticles.forEach((coin, ci) => {
+      if (!coin.userData.active && coinTimer > ci * 0.08) {
+        coin.userData.active = true;
+        coin.visible = true;
+        coin.position.copy(chestGroup.position).add(new THREE.Vector3(0, 1, 0));
+        coin.userData.vel.set((Math.random()-0.5)*0.12, Math.random()*0.18+0.06, (Math.random()-0.5)*0.12);
+      }
+      if (coin.userData.active) {
+        coin.position.add(coin.userData.vel);
+        coin.userData.vel.y -= 0.004; // gravity
+        coin.rotation.x += 0.1; coin.rotation.z += 0.08;
+      }
+    });
+  } else {
+    coinTimer = 0;
+    coinParticles.forEach(c => { c.userData.active = false; c.visible = false; });
+  }
+
+  // ── Bubbles rise ──
+  const bpos = bubbles.geometry.attributes.position.array;
+  for (let i = 0; i < BUBBLE_N; i++) {
+    bpos[i*3+1] += bSpeed[i];
+    if (bpos[i*3+1] > 0) bpos[i*3+1] = -55 + Math.random()*5;
+  }
+  bubbles.geometry.attributes.position.needsUpdate = true;
+
+  // ── Caustics ──
+  caustics.forEach(({ light, ox, oz, oy }, i) => {
+    light.intensity = section < 0.5 ? (0.4 + Math.sin(time*2.2+ox)*0.3) : Math.max(0, 1.0 - section*0.18) * (0.6 + Math.sin(time*2.5+oy)*0.4);
+    light.position.x = Math.sin(time*0.6+ox)*13;
+    light.position.z = Math.cos(time*0.5+oz)*9;
+    light.position.y = -0.5 + section * -10;
+  });
+
+  // ── Lighting transitions ──
+  const aboveFrac = Math.max(0, 1 - section * 0.25);
+  ambient.intensity = 0.4 + aboveFrac * 0.7;
+  sun.intensity = 3.0 * aboveFrac;
+  underwaterKey.intensity = Math.min(section * 0.4, 1.8);
+  abyssLight.intensity = Math.max(0, (section - 2.5) * 0.8);
+
+  // ── HUD ──
+  const depthM = Math.round(progress * 550);
+  document.getElementById('depth-fill').style.height = (progress*100)+'%';
+  document.getElementById('depth-m').textContent = depthM + 'm';
+  document.getElementById('scroll-hint').style.opacity = progress < 0.04 ? 1 : 0;
+
+  // ── Layer badge ──
+  const curSection = Math.round(section);
+  if (curSection !== lastSection) {
+    const badge = document.getElementById('layer-badge');
+    badge.textContent = LAYER_LABELS[Math.min(curSection, LAYER_LABELS.length-1)];
+    badge.classList.add('show');
+    setTimeout(() => badge.classList.remove('show'), 2500);
+    lastSection = curSection;
+  }
+
+  // ── Nav active ──
+  document.querySelectorAll('.nav-btn').forEach((b, i) => {
+    b.classList.toggle('active', Math.round(section) === i);
+  });
+
+  // ── Mini-game update ──
+  if (window._gameUpdate) window._gameUpdate(newHookWorldY, dt);
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// ═══════════════════════════════════════════
+//  🎣 FISHTO MINI-GAME
+// ═══════════════════════════════════════════
+const GUPPY_NAMES = [
+  'Neon Blau','Tuxedo Gold','Cobra Rot','Flamme Metallic',
+  'Moskau Blau','Rot Blond','Gold Blond','Neon Rot',
+  'Regenbogen','Cobra Blau','Tuxedo Pink','Lemon'
+];
+const GUPPY_PTS = [80,120,100,90,110,70,75,95,150,85,105,65];
+
+const G = {
+  on: false,
+  phase: 'idle',   // idle | hooked
+  score: 0,
+  combo: 1,
+  timeLeft: 60,
+  timerHandle: null,
+  mouseX: window.innerWidth/2,
+  mouseY: window.innerHeight/2,
+  nearFish: null,
+  hookedFish: null,
+  hookedIdx: -1,
+  catchCount: 0,
+  // Vertical reel physics
+  reel: {
+    playerY: 0.45,   // 0=top, 1=bottom (normalized in bar)
+    playerVel: 0,
+    fishY: 0.35,     // fish zone center
+    fishDir: 1,
+    fishSpeed: 0.38, // units/sec
+    catchMeter: 0,
+    holding: false,
+    BAR_H: 280,
+    PLAYER_H: 0.18,
+    FISH_H: 0.20,
+  }
+};
+
+// ── Input tracking ──
+document.addEventListener('mousemove', e => { G.mouseX = e.clientX; G.mouseY = e.clientY; });
+document.addEventListener('touchmove', e => {
+  G.mouseX = e.touches[0].clientX; G.mouseY = e.touches[0].clientY;
+}, { passive: true });
+
+// Click to hook fish OR hold for reel
+document.addEventListener('mousedown', e => {
+  if (!G.on || e.button !== 0) return;
+  if (G.phase === 'hooked') { G.reel.holding = true; return; }
+  if (G.phase === 'idle' && G.nearFish) startHook();
+});
+document.addEventListener('mouseup', () => { G.reel.holding = false; });
+
+document.addEventListener('touchstart', e => {
+  if (!G.on) return;
+  if (G.phase === 'hooked') { G.reel.holding = true; return; }
+  if (G.phase === 'idle' && G.nearFish) startHook();
+}, { passive: true });
+document.addEventListener('touchend', () => { G.reel.holding = false; });
+
+document.addEventListener('keydown', e => {
+  if (!G.on) return;
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    if (G.phase === 'hooked') { G.reel.holding = true; e.preventDefault(); }
+    else if (G.phase === 'idle' && G.nearFish) startHook();
+  }
+  if (e.code === 'Escape') endGame();
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') G.reel.holding = false;
+});
+
+function startHook() {
+  G.phase = 'hooked';
+  G.hookedFish = G.nearFish;
+  G.hookedIdx = layer1.indexOf(G.nearFish);
+  G.nearFish = null;
+  G.reel.playerY = 0.45;
+  G.reel.playerVel = 0;
+  G.reel.fishY = 0.3 + Math.random() * 0.4;
+  G.reel.fishDir = Math.random() < 0.5 ? 1 : -1;
+  G.reel.catchMeter = 0;
+  document.getElementById('v-reel-wrap').classList.add('show');
+  document.getElementById('hook-indicator').classList.remove('show');
+}
+
+function doCatch() {
+  const idx = G.hookedIdx;
+  const name = GUPPY_NAMES[idx] ?? 'Cá lạ';
+  const pts  = (GUPPY_PTS[idx] ?? 80) * G.combo;
+  G.score += pts; G.combo = Math.min(G.combo + 1, 8); G.catchCount++;
+
+  if (G.hookedFish) {
+    G.hookedFish.userData.angle = Math.random() * Math.PI * 2;
+    G.hookedFish.userData._hooked = false;
+    G.hookedFish.rotation.z = 0;
+  }
+  G.hookedFish = null; G.hookedIdx = -1;
+  G.reel.holding = false;
+
+  addCatchEntry(name, pts, GUPPY_SPECS[idx]?.tailColor1 ?? 0xFF8800);
+  showPopup(name, '+' + pts + ' điểm 🎉');
+  triggerBurst();
+
+  G.phase = 'idle';
+  document.getElementById('v-reel-wrap').classList.remove('show');
+  updateHUD();
+}
+
+function doFail() {
+  if (G.hookedFish) { G.hookedFish.userData._hooked = false; G.hookedFish.rotation.z = 0; }
+  G.hookedFish = null; G.hookedIdx = -1;
+  G.combo = 1; G.reel.holding = false;
+  G.phase = 'idle';
+  document.getElementById('v-reel-wrap').classList.remove('show');
+  showPopup('Cá thoát mất! 😢', 'Combo mất rồi', true);
+  updateHUD();
+}
+
+function showPopup(title, sub, fail=false) {
+  document.getElementById('popup-name').textContent = title;
+  document.getElementById('popup-pts').textContent = sub;
+  document.getElementById('popup-name').style.color = fail ? '#ff6666' : '#FFD700';
+  const pop = document.getElementById('catch-popup');
+  pop.classList.add('show');
+  setTimeout(() => pop.classList.remove('show'), 1600);
+}
+
+function addCatchEntry(name, pts, color) {
+  const panel = document.getElementById('catch-panel');
+  const hex = '#' + color.toString(16).padStart(6,'0');
+  const div = document.createElement('div');
+  div.className = 'catch-entry';
+  div.innerHTML = `<div class="catch-dot" style="background:${hex}"></div>
+    <span class="catch-name">${name}</span>
+    <span class="catch-pts-badge">+${pts}</span>`;
+  panel.prepend(div);
+  while (panel.children.length > 8) panel.removeChild(panel.lastChild);
+}
+
+function updateHUD() {
+  document.getElementById('game-score-display').textContent = G.score.toLocaleString();
+  document.getElementById('game-timer-display').textContent = G.timeLeft + 's';
+  document.getElementById('game-combo-display').textContent = 'x' + G.combo + ' COMBO';
+}
+
+// ── Reel bar DOM update ──
+function updateReelDOM() {
+  const r = G.reel;
+  const bH = r.BAR_H;
+
+  // Fish zone
+  const fTop  = (r.fishY - r.FISH_H/2) * bH;
+  const fH    = r.FISH_H * bH;
+  const fz    = document.getElementById('v-fish-zone');
+  fz.style.top    = fTop + 'px';
+  fz.style.height = fH + 'px';
+
+  // Player zone
+  const pTop = r.playerY * bH;
+  const pH   = r.PLAYER_H * bH;
+  const pz   = document.getElementById('v-player-zone');
+  pz.style.top    = pTop + 'px';
+  pz.style.height = pH + 'px';
+  pz.style.boxShadow = r.holding
+    ? '0 0 20px rgba(0,200,255,1)' : '0 0 14px rgba(0,200,255,0.7)';
+
+  // Overlap
+  const pBot = r.playerY + r.PLAYER_H;
+  const fBot = r.fishY + r.FISH_H/2;
+  const oTop = Math.max(fTop, pTop);
+  const oBot = Math.min((r.fishY + r.FISH_H/2)*bH, (r.playerY + r.PLAYER_H)*bH);
+  const ov   = document.getElementById('v-overlap');
+  if (oBot > oTop) {
+    ov.style.top = oTop + 'px'; ov.style.height = (oBot-oTop) + 'px'; ov.style.display='block';
+  } else { ov.style.display = 'none'; }
+
+  // Catch meter
+  document.getElementById('v-catch-fill').style.width = (r.catchMeter * 100) + '%';
+}
+
+// ── Gold particle burst ──
+const burstParts = [];
+for (let i = 0; i < 22; i++) {
+  const p = new THREE.Mesh(
+    new THREE.SphereGeometry(0.1, 4, 4),
+    new THREE.MeshBasicMaterial({ color: 0xFFD700, transparent: true })
+  );
+  p.visible = false; p.userData.life = 0;
+  p.userData.vel = new THREE.Vector3();
+  scene.add(p); burstParts.push(p);
+}
+function triggerBurst() {
+  burstParts.forEach(p => {
+    p.position.copy(lastHookWorld);
+    p.userData.vel.set((Math.random()-.5)*.5, Math.random()*.6+.2, (Math.random()-.5)*.5);
+    p.userData.life = 55; p.visible = true; p.material.opacity = 1;
+  });
+}
+function updateBurst() {
+  burstParts.forEach(p => {
+    if (!p.userData.life) { p.visible = false; return; }
+    p.userData.life--;
+    p.position.add(p.userData.vel);
+    p.userData.vel.y -= 0.014;
+    p.material.opacity = p.userData.life / 55;
+    if (!p.userData.life) p.visible = false;
+  });
+}
+
+// ── Start / Stop ──
+window.startGame = function() {
+  G.on = true; G.score = 0; G.combo = 1; G.timeLeft = 60;
+  G.catchCount = 0; G.phase = 'idle';
+  G.reel.catchMeter = 0; G.reel.holding = false;
+  document.getElementById('game-hud').classList.add('on');
+  document.getElementById('catch-panel').classList.add('on');
+  document.getElementById('catch-panel').innerHTML = '';
+  document.getElementById('gameover-modal').classList.remove('show');
+  document.getElementById('v-reel-wrap').classList.remove('show');
+  document.body.classList.add('game-on');
+  document.getElementById('game-btn').classList.add('active');
+  updateHUD();
+  window.scrollTo({ top: window.innerHeight * 0.9, behavior: 'smooth' });
+  G.timerHandle = setInterval(() => {
+    G.timeLeft--; updateHUD();
+    if (G.timeLeft <= 0) endGame();
+  }, 1000);
+};
+
+window.endGame = function() {
+  G.on = false;
+  clearInterval(G.timerHandle);
+  if (G.hookedFish) { G.hookedFish.userData._hooked = false; G.hookedFish.rotation.z = 0; }
+  G.hookedFish = null; G.reel.holding = false;
+  _hookXOverride = null; _hookZOverride = null;
+  document.getElementById('game-hud').classList.remove('on');
+  document.getElementById('catch-panel').classList.remove('on');
+  document.getElementById('v-reel-wrap').classList.remove('show');
+  document.getElementById('hook-indicator').classList.remove('show');
+  document.body.classList.remove('game-on');
+  document.getElementById('game-btn').classList.remove('active');
+  document.getElementById('final-score').textContent = G.score.toLocaleString();
+  document.getElementById('final-fish').textContent = 'Bắt được ' + G.catchCount + ' con cá';
+  document.getElementById('gameover-modal').classList.add('show');
+};
+
+window.restartGame = function() {
+  document.getElementById('gameover-modal').classList.remove('show');
+  startGame();
+};
+
+document.getElementById('game-btn').addEventListener('click', e => {
+  e.stopPropagation();
+  if (!G.on) startGame(); else endGame();
+});
+
+// ── Mouse → world hook position ──
+const _raycaster = new THREE.Raycaster();
+const _mouse2D   = new THREE.Vector2();
+const _gamePlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+const _gInter    = new THREE.Vector3();
+function mouseToWorldHook(hookY) {
+  _mouse2D.set((G.mouseX/window.innerWidth)*2-1, -((G.mouseY/window.innerHeight)*2-1));
+  _gamePlane.constant = -hookY;
+  _raycaster.setFromCamera(_mouse2D, camera);
+  _raycaster.ray.intersectPlane(_gamePlane, _gInter);
+  return _gInter;
+}
+
+// ── Game update per frame ──
+window._gameUpdate = function(hookY, dt) {
+  if (!G.on) return;
+  const safeDt = Math.min(dt, 0.05);
+
+  // Move hook X/Z with mouse
+  const wp = mouseToWorldHook(hookY);
+  if (wp && !isNaN(wp.x)) { _hookXOverride = wp.x; _hookZOverride = wp.z; }
+
+  // ── IDLE: proximity detection ──
+  if (G.phase === 'idle') {
+    let closest = null, best = 3.5;
+    layer1.forEach(f => {
+      if (!f.visible) return;
+      const d = Math.hypot(f.position.x-lastHookWorld.x, f.position.y-lastHookWorld.y, f.position.z-lastHookWorld.z);
+      if (d < best) { best = d; closest = f; }
+    });
+    G.nearFish = closest;
+    const ind = document.getElementById('hook-indicator');
+    if (closest) {
+      ind.classList.add('show');
+      const sp = lastHookWorld.clone().project(camera);
+      ind.style.left = ((sp.x*.5+.5)*window.innerWidth)+'px';
+      ind.style.top  = ((-sp.y*.5+.5)*window.innerHeight)+'px';
+    } else { ind.classList.remove('show'); }
+  }
+
+  // ── HOOKED: vertical reel physics ──
+  if (G.phase === 'hooked') {
+    const r = G.reel;
+
+    // Fish zone movement (bounces, random jumps)
+    r.fishY += r.fishDir * r.fishSpeed * safeDt;
+    if (r.fishY > 0.78) { r.fishY = 0.78; r.fishDir = -1; }
+    if (r.fishY < 0.22) { r.fishY = 0.22; r.fishDir =  1; }
+    if (Math.random() < 0.012) r.fishDir *= -1; // random jumps
+
+    // Player physics
+    const gravity   =  0.30 * safeDt;
+    const floatPush = -0.38 * safeDt;
+    r.playerVel += r.holding ? floatPush : gravity;
+    r.playerVel *= 0.80; // stronger damping = smoother
+    r.playerY   += r.playerVel;
+    r.playerY    = Math.max(0, Math.min(1 - r.PLAYER_H, r.playerY));
+
+    // Overlap = how much player zone covers fish zone
+    const pTop = r.playerY,           pBot = r.playerY + r.PLAYER_H;
+    const fTop = r.fishY - r.FISH_H/2, fBot = r.fishY + r.FISH_H/2;
+    const overlap = Math.max(0, Math.min(pBot, fBot) - Math.max(pTop, fTop));
+    const ratio   = overlap / r.FISH_H;
+
+    if (ratio > 0) r.catchMeter += 0.55 * ratio * safeDt;
+    else           r.catchMeter -= 0.35 * safeDt;
+    r.catchMeter = Math.max(0, Math.min(1, r.catchMeter));
+
+    // Pull fish toward hook visually
+    if (G.hookedFish) {
+      G.hookedFish.position.x += (lastHookWorld.x - G.hookedFish.position.x) * 0.04;
+      G.hookedFish.position.y += (lastHookWorld.y - G.hookedFish.position.y) * 0.04;
+      G.hookedFish.position.z += (lastHookWorld.z - G.hookedFish.position.z) * 0.04;
+      G.hookedFish.rotation.z = Math.sin(Date.now() * 0.012) * 0.4;
+    }
+
+    updateReelDOM();
+
+    if (r.catchMeter >= 1) doCatch();
+    else if (r.catchMeter <= 0 && !r.holding && r.playerVel > 0.01) {
+      // only fail if player has been trying (playerVel drifting down means they let go too long)
+      // give them a grace period – only fail if fish has been out of zone long enough
+      // We'll use a separate fail counter
+      r._failTick = (r._failTick || 0) + 1;
+      if (r._failTick > 180) { r._failTick = 0; doFail(); }
+    } else { r._failTick = 0; }
+  }
+
+  updateBurst();
+  updateHUD();
+};
+
+
+// ═══════════════════════════════════════════
+//  OCEAN SOUND (Web Audio API – procedural)
+// ═══════════════════════════════════════════
+let audioCtx = null;
+let masterGain = null;
+let waveNodes = [];
+let audioStarted = false;
+
+function buildOceanSound() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.setValueAtTime(0.0, audioCtx.currentTime);
+  masterGain.gain.linearRampToValueAtTime(0.55, audioCtx.currentTime + 3.0);
+  masterGain.connect(audioCtx.destination);
+
+  // ── Layer 1: Pink noise (sóng vỗ) ──
+  function makePinkNoise() {
+    const bufLen = audioCtx.sampleRate * 4;
+    const buf = audioCtx.createBuffer(2, bufLen, audioCtx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for (let i = 0; i < bufLen; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886*b0 + w*0.0555179; b1 = 0.99332*b1 + w*0.0750759;
+        b2 = 0.96900*b2 + w*0.1538520; b3 = 0.86650*b3 + w*0.3104856;
+        b4 = 0.55000*b4 + w*0.5329522; b5 = -0.7616*b5 - w*0.0168980;
+        d[i] = (b0+b1+b2+b3+b4+b5+b6 + w*0.5362) * 0.11;
+        b6 = w * 0.115926;
+      }
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    return src;
+  }
+
+  const noise = makePinkNoise();
+  // Low-pass để ra tiếng sóng ầm ì
+  const lpf = audioCtx.createBiquadFilter();
+  lpf.type = 'lowpass'; lpf.frequency.value = 420; lpf.Q.value = 0.8;
+  const noiseGain = audioCtx.createGain(); noiseGain.gain.value = 1.0;
+  noise.connect(lpf); lpf.connect(noiseGain); noiseGain.connect(masterGain);
+  noise.start();
+  waveNodes.push(noise);
+
+  // ── Layer 2: LFO tạo nhịp sóng vỗ bờ ──
+  const lfo = audioCtx.createOscillator();
+  lfo.type = 'sine'; lfo.frequency.value = 0.18; // ~1 sóng / 5.5 giây
+  const lfoGain = audioCtx.createGain(); lfoGain.gain.value = 0.38;
+  lfo.connect(lfoGain); lfoGain.connect(noiseGain.gain);
+  lfo.start();
+  waveNodes.push(lfo);
+
+  // ── Layer 3: Tiếng gió nhẹ (high-pass noise) ──
+  function makeWhiteNoise() {
+    const bufLen = audioCtx.sampleRate * 3;
+    const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) d[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf; src.loop = true; return src;
+  }
+  const wind = makeWhiteNoise();
+  const hpf = audioCtx.createBiquadFilter();
+  hpf.type = 'highpass'; hpf.frequency.value = 1800; hpf.Q.value = 0.5;
+  const windGain = audioCtx.createGain(); windGain.gain.value = 0.08;
+  wind.connect(hpf); hpf.connect(windGain); windGain.connect(masterGain);
+  wind.start();
+  waveNodes.push(wind);
+
+  // ── Layer 4: Sub bass sóng sâu ──
+  const subOsc = audioCtx.createOscillator();
+  subOsc.type = 'sine'; subOsc.frequency.value = 55;
+  const subGain = audioCtx.createGain(); subGain.gain.value = 0.06;
+  const subLFO = audioCtx.createOscillator();
+  subLFO.type = 'sine'; subLFO.frequency.value = 0.08;
+  const subLFOGain = audioCtx.createGain(); subLFOGain.gain.value = 0.05;
+  subLFO.connect(subLFOGain); subLFOGain.connect(subGain.gain);
+  subOsc.connect(subGain); subGain.connect(masterGain);
+  subOsc.start(); subLFO.start();
+  waveNodes.push(subOsc, subLFO);
+}
+
+// Volume thay đổi theo độ sâu
+window.addEventListener('scroll', () => {
+  if (!masterGain) return;
+  const progress = Math.min(window.scrollY / ((TOTAL_SECTIONS-1)*window.innerHeight), 1);
+  // Trên mặt: sóng to; dưới sâu: yên lặng hơn
+  const vol = 0.55 * (1 - progress * 0.55);
+  masterGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.8);
+});
+
+// ── Sound button ──
+const soundBtn = document.createElement('div');
+soundBtn.id = 'sound-btn';
+soundBtn.style.cssText = `
+  position:fixed; bottom:80px; right:22px; z-index:200;
+  width:48px; height:48px; border-radius:50%;
+  background:rgba(0,8,35,0.85); border:2px solid rgba(0,220,180,0.6);
+  backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:center;
+  font-size:22px; cursor:pointer; transition:transform .2s, border-color .2s, box-shadow .2s;
+  box-shadow:0 0 18px rgba(0,220,180,0.35), 0 4px 18px rgba(0,0,0,0.5);
+  animation:soundPulse 2s ease-in-out infinite;
+`;
+document.head.insertAdjacentHTML('beforeend',`<style>
+@keyframes soundPulse{0%,100%{box-shadow:0 0 14px rgba(0,220,180,0.4),0 4px 18px rgba(0,0,0,.5)}50%{box-shadow:0 0 28px rgba(0,220,180,0.7),0 4px 22px rgba(0,0,0,.5)}}
+</style>`);
+
+let muted = false;
+
+function setSoundBtn(on) {
+  soundBtn.innerHTML = on ? '🔊' : '🔇';
+  soundBtn.style.borderColor = on ? 'rgba(0,255,194,0.9)' : 'rgba(200,200,200,0.4)';
+  soundBtn.style.animation = on ? 'none' : 'soundPulse 2s ease-in-out infinite';
+}
+setSoundBtn(false);
+
+function startAudio() {
+  if (audioStarted) return;
+  audioStarted = true;
+  buildOceanSound();
+  setSoundBtn(true);
+  document.removeEventListener('click', startAudio);
+  document.removeEventListener('scroll', startAudio);
+  document.removeEventListener('touchstart', startAudio);
+}
+
+// Auto-start on any interaction
+document.addEventListener('click', startAudio);
+document.addEventListener('scroll', startAudio, { passive: true });
+document.addEventListener('touchstart', startAudio, { passive: true });
+
+soundBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!audioStarted) {
+    startAudio(); return;
+  }
+  muted = !muted;
+  const prog = Math.min(window.scrollY / ((TOTAL_SECTIONS-1)*window.innerHeight), 1);
+  const vol = muted ? 0 : 0.55*(1-prog*0.55);
+  masterGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.5);
+  setSoundBtn(!muted);
+});
+soundBtn.addEventListener('mouseenter', () => soundBtn.style.transform = 'scale(1.12)');
+soundBtn.addEventListener('mouseleave', () => soundBtn.style.transform = 'scale(1)');
+document.body.appendChild(soundBtn);
+</script>
+
+
+</body></html>
