@@ -1,0 +1,1952 @@
+<!DOCTYPE html><html lang="vi"><head>
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FISHTO – MarketPlace</title>
+<style>
+
+:root {
+  --gold:    #D4A843;
+  --gold2:   #F0C860;
+  --teal:    #00FFC2;
+  --dark:    #0A0604;
+  --wood:    #2A1608;
+  --wood2:   #3D2010;
+  --wood3:   #5C3018;
+  --paper:   #F4E8C8;
+  --red:     #8B1A1A;
+  --rope:    #A07840;
+  --ink:     #1A0E06;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: Arial,sans-serif;
+  background: var(--dark);
+  color: var(--paper);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── WOOD TEXTURE BG ── */
+body::before {
+  content:''; position:fixed; inset:0; z-index:-1;
+  background:
+    repeating-linear-gradient(90deg, transparent, transparent 80px, rgba(0,0,0,0.04) 80px, rgba(0,0,0,0.04) 82px),
+    repeating-linear-gradient(0deg, transparent, transparent 24px, rgba(255,255,255,0.015) 24px, rgba(255,255,255,0.015) 25px),
+    radial-gradient(ellipse at 20% 50%, rgba(60,20,0,0.6) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 50%, rgba(0,20,40,0.5) 0%, transparent 60%),
+    linear-gradient(180deg, #0d0703 0%, #130a04 40%, #0a0d12 100%);
+}
+
+/* ── TOP BAR ── */
+#topbar {
+  position: sticky; top:0; z-index:100;
+  background: linear-gradient(180deg, rgba(10,4,2,0.98) 80%, transparent);
+  border-bottom: 2px solid;
+  border-image: linear-gradient(90deg, transparent, var(--gold), var(--rope), var(--gold), transparent) 1;
+  padding: 0 24px;
+  display: flex; align-items: center; gap: 16px; height: 64px;
+}
+
+/* Back button */
+#back-btn {
+  display: flex; align-items: center; gap: 6px;
+  color: var(--gold); font-family:Arial,sans-serif; font-size:12px; font-weight:600;
+  text-decoration: none; letter-spacing:.08em;
+  border: 1px solid rgba(212,168,67,0.4); border-radius:20px; padding:6px 14px;
+  transition: all .2s; white-space:nowrap;
+  background: rgba(212,168,67,0.08);
+}
+#back-btn:hover { background:rgba(212,168,67,0.2); color:var(--gold2); }
+
+/* Logo */
+#mp-logo {
+  font-family:Arial,sans-serif; font-size:20px; font-weight:900;
+  background: linear-gradient(135deg,#fff 0%,var(--gold2) 40%,var(--gold) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  letter-spacing:.12em; white-space:nowrap;
+  text-shadow: none;
+}
+#mp-logo span { color:var(--teal); -webkit-text-fill-color:var(--teal); }
+
+/* Search */
+#search-wrap {
+  flex:1; max-width:340px; position:relative;
+}
+#search-input {
+  width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(212,168,67,0.3);
+  border-radius:24px; padding:8px 16px 8px 38px;
+  color:var(--paper); font-family:Arial,sans-serif; font-size:15px;
+  outline:none; transition:border-color .2s;
+}
+#search-input::placeholder { color:rgba(244,232,200,0.35); }
+#search-input:focus { border-color:var(--gold); }
+#search-icon {
+  position:absolute; left:12px; top:50%; transform:translateY(-50%);
+  color:rgba(212,168,67,0.55); font-size:14px; pointer-events:none;
+}
+
+/* ── SWAP WIDGET ── */
+#swap-btn {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(98,54,255,0.15); border:1px solid rgba(98,54,255,0.45);
+  border-radius:24px; padding:6px 14px; cursor:pointer;
+  transition:all .2s; white-space:nowrap;
+}
+#swap-btn:hover { background:rgba(98,54,255,0.28); border-color:rgba(150,100,255,0.7); }
+#swap-btn span { font-size:12px; font-weight:700; color:#AA88FF; }
+
+#swap-modal {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,0.88); backdrop-filter:blur(14px);
+  display:none; align-items:center; justify-content:center;
+}
+#swap-modal.show { display:flex; }
+#swap-box {
+  background:linear-gradient(160deg,#12091a,#0a0614);
+  border:2px solid rgba(98,54,255,0.5);
+  border-radius:24px; padding:36px 40px; max-width:420px; width:94%;
+  position:relative; box-shadow:0 0 60px rgba(98,54,255,0.25);
+}
+#swap-box h2 {
+  font-size:22px; font-weight:800; margin-bottom:4px;
+  background:linear-gradient(135deg,#fff,#AA88FF);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+#swap-box .sub { font-size:13px; color:rgba(244,232,200,0.45); margin-bottom:24px; }
+.swap-rate-badge {
+  background:rgba(98,54,255,0.15); border:1px solid rgba(98,54,255,0.4);
+  border-radius:12px; padding:10px 16px; margin-bottom:20px;
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:13px; color:rgba(244,232,200,0.7);
+}
+.swap-rate-badge span { color:#AA88FF; font-weight:700; }
+.swap-panel {
+  background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1);
+  border-radius:14px; padding:16px; margin-bottom:8px;
+}
+.swap-panel label { font-size:11px; color:rgba(244,232,200,0.45); font-weight:700; letter-spacing:.08em; text-transform:uppercase; display:block; margin-bottom:8px; }
+.swap-row { display:flex; align-items:center; gap:10px; }
+.swap-input {
+  flex:1; background:transparent; border:none; outline:none;
+  font-size:26px; font-weight:800; color:var(--paper);
+  font-family:Arial,sans-serif; width:0;
+}
+.swap-input::placeholder { color:rgba(244,232,200,0.2); }
+.swap-token {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+  border-radius:20px; padding:6px 12px; font-size:14px; font-weight:700; color:var(--paper);
+  white-space:nowrap;
+}
+.swap-max {
+  font-size:11px; color:#AA88FF; cursor:pointer; font-weight:700;
+  background:rgba(98,54,255,0.15); border:1px solid rgba(98,54,255,0.3);
+  border-radius:8px; padding:2px 8px; transition:all .15s;
+}
+.swap-max:hover { background:rgba(98,54,255,0.3); }
+.swap-balance { font-size:11px; color:rgba(244,232,200,0.35); margin-top:6px; }
+
+.swap-arrow-btn {
+  width:36px; height:36px; border-radius:50%;
+  background:rgba(98,54,255,0.2); border:1px solid rgba(98,54,255,0.4);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  margin:0 auto; font-size:18px; transition:all .2s; color:#AA88FF;
+}
+.swap-arrow-btn:hover { background:rgba(98,54,255,0.4); transform:rotate(180deg); }
+
+.swap-info {
+  background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.07);
+  border-radius:10px; padding:12px 14px; margin:14px 0;
+  display:flex; flex-direction:column; gap:6px;
+}
+.swap-info-row { display:flex; justify-content:space-between; font-size:12px; }
+.swap-info-label { color:rgba(244,232,200,0.4); }
+.swap-info-val { color:rgba(244,232,200,0.8); font-weight:600; }
+
+.swap-submit {
+  width:100%; background:linear-gradient(135deg,#5533CC,#8855FF);
+  color:white; font-family:Arial,sans-serif; font-size:15px; font-weight:700;
+  border:none; border-radius:12px; padding:14px; cursor:pointer;
+  transition:all .2s; box-shadow:0 4px 20px rgba(98,54,255,0.4);
+  letter-spacing:.04em;
+}
+.swap-submit:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(98,54,255,0.55); }
+.swap-submit:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+.swap-close-x {
+  position:absolute; top:14px; right:16px;
+  background:rgba(255,255,255,0.08); border:none; border-radius:50%;
+  width:30px; height:30px; color:rgba(244,232,200,0.5); font-size:16px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s;
+}
+.swap-close-x:hover { background:rgba(255,80,80,0.2); color:#ff8888; }
+
+/* Token balance */
+#token-bar {
+  display:flex; align-items:center; gap:8px;
+  background:rgba(212,168,67,0.1); border:1px solid rgba(212,168,67,0.35);
+  border-radius:24px; padding:6px 14px; white-space:nowrap;
+}
+#token-icon { font-size:18px; }
+#token-amount { font-family:Arial,sans-serif; font-size:14px; color:var(--gold2); font-weight:700; }
+#token-label { font-size:11px; color:rgba(244,232,200,0.45); }
+
+#topbar-right-actions {
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+}
+
+/* Cart */
+#cart-btn {
+  position:relative; width:42px; height:42px; border-radius:50%;
+  background:rgba(212,168,67,0.12); border:1px solid rgba(212,168,67,0.4);
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; cursor:pointer; transition:all .2s;
+}
+#cart-btn:hover { background:rgba(212,168,67,0.25); transform:scale(1.08); }
+#cart-count {
+  position:absolute; top:-4px; right:-4px;
+  background:var(--red); color:white; border-radius:50%;
+  width:18px; height:18px; font-size:10px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  font-family:Arial,sans-serif; display:none;
+}
+#cart-count.show { display:flex; }
+
+/* Bag / Inventory */
+#bag-btn {
+  width:42px; height:42px; border-radius:50%;
+  background:rgba(0,200,140,0.1); border:1px solid rgba(0,200,140,0.35);
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; cursor:pointer; transition:all .2s;
+}
+#bag-btn:hover { background:rgba(0,200,140,0.22); transform:scale(1.08); }
+
+/* Account */
+#acc-btn {
+  display:flex; align-items:center; gap:8px; cursor:pointer;
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.15);
+  border-radius:30px; padding:4px 12px 4px 4px;
+  transition:all .2s;
+}
+#acc-btn:hover { background:rgba(255,255,255,0.1); }
+#acc-avatar {
+  width:34px; height:34px; border-radius:50%; object-fit:cover;
+  border:2px solid var(--gold); overflow:hidden;
+  background:linear-gradient(135deg,#2A6080,#0A2030);
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; color:var(--gold);
+}
+#acc-name { font-family:Arial,sans-serif; font-size:12px; color:var(--paper); font-weight:600; }
+#acc-rank { font-size:10px; color:var(--gold); }
+
+/* Login btn (shown when not logged in) */
+#login-btn {
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:var(--ink); font-family:Arial,sans-serif; font-size:12px; font-weight:700;
+  border:none; border-radius:20px; padding:8px 18px; cursor:pointer;
+  transition:transform .2s, box-shadow .2s; letter-spacing:.06em;
+  box-shadow:0 4px 18px rgba(212,168,67,0.35);
+}
+#login-btn:hover { transform:translateY(-2px); box-shadow:0 6px 24px rgba(212,168,67,0.5); }
+
+/* ── HERO BANNER ── */
+#hero {
+  padding: 32px 24px 0;
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  max-width:1400px; margin:0 auto;
+}
+#hero-text h1 {
+  font-family:Arial,sans-serif; font-size:38px; font-weight:900;
+  background:linear-gradient(135deg,#fff 0%,var(--gold2) 50%,var(--gold) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  line-height:1.1; margin-bottom:6px;
+}
+#hero-text h1 span { -webkit-text-fill-color:var(--teal); }
+#hero-text p { color:rgba(244,232,200,0.6); font-size:16px; font-style:italic; }
+.hero-stat {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(212,168,67,0.1); border:1px solid rgba(212,168,67,0.25);
+  border-radius:16px; padding:8px 18px;
+}
+.hero-stat .s-val { font-family:Arial,sans-serif; font-size:20px; color:var(--gold2); font-weight:700; }
+.hero-stat .s-lbl { font-size:12px; color:rgba(244,232,200,0.5); }
+
+/* ── DIVIDER ── */
+.rope-divider {
+  margin:20px 24px;
+  border:none; height:2px;
+  background:repeating-linear-gradient(90deg,
+    transparent 0px, transparent 4px,
+    var(--rope) 4px, var(--rope) 14px,
+    transparent 14px, transparent 18px
+  );
+  opacity:0.35;
+}
+
+/* ── CATEGORY TABS ── */
+#cat-tabs {
+  display:flex; gap:8px; padding:0 24px; flex-wrap:wrap;
+}
+.cat-tab {
+  display:flex; align-items:center; gap:8px;
+  font-family:Arial,sans-serif; font-size:12px; font-weight:600; letter-spacing:.07em;
+  padding:10px 22px; border-radius:8px; cursor:pointer; border:none;
+  background:rgba(255,255,255,0.05); color:rgba(244,232,200,0.55);
+  border:1px solid rgba(255,255,255,0.1);
+  transition:all .25s; position:relative; overflow:hidden;
+}
+.cat-tab::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg,rgba(212,168,67,0.0),rgba(212,168,67,0.12));
+  opacity:0; transition:opacity .25s;
+}
+.cat-tab:hover { color:var(--paper); border-color:rgba(212,168,67,0.4); }
+.cat-tab:hover::before { opacity:1; }
+.cat-tab.active {
+  background:linear-gradient(135deg,rgba(212,168,67,0.25),rgba(212,168,67,0.08));
+  color:var(--gold2); border-color:var(--gold);
+  box-shadow:0 0 18px rgba(212,168,67,0.2), inset 0 0 12px rgba(212,168,67,0.05);
+}
+.cat-tab .tab-icon { font-size:18px; }
+.cat-tab .tab-count {
+  background:rgba(212,168,67,0.2); border-radius:10px;
+  padding:1px 7px; font-size:10px; color:var(--gold);
+}
+
+/* ── SORT BAR ── */
+#sort-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 24px; flex-wrap:wrap; gap:8px;
+}
+#items-found { font-size:13px; color:rgba(244,232,200,0.45); font-style:italic; }
+#sort-select {
+  background:rgba(255,255,255,0.06); border:1px solid rgba(212,168,67,0.3);
+  color:var(--paper); font-family:Arial,sans-serif; font-size:14px;
+  border-radius:8px; padding:6px 12px; outline:none; cursor:pointer;
+}
+#sort-select option { background:#1a0e06; }
+
+/* ── GRID ── */
+#items-grid {
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px,1fr));
+  gap:20px; padding:0 24px 40px; max-width:1400px; margin:0 auto;
+}
+
+/* ── ITEM CARD ── */
+.item-card {
+  background:linear-gradient(160deg,var(--wood2),var(--wood));
+  border:1px solid rgba(212,168,67,0.25);
+  border-radius:16px; overflow:hidden; cursor:pointer;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s, border-color .3s;
+  position:relative;
+  transform-style:preserve-3d;
+}
+.item-card:hover {
+  transform:translateY(-8px) rotateY(3deg) rotateX(-2deg) scale(1.02);
+  box-shadow:0 20px 50px rgba(0,0,0,0.6), 0 0 30px rgba(212,168,67,0.18);
+  border-color:var(--gold);
+}
+.item-card::after {
+  content:''; position:absolute; inset:0; border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,255,255,0.07),transparent 50%);
+  pointer-events:none;
+}
+
+/* Badge */
+.item-badge {
+  position:absolute; top:10px; right:10px; z-index:2;
+  font-family:Arial,sans-serif; font-size:9px; font-weight:700; letter-spacing:.1em;
+  padding:3px 9px; border-radius:12px;
+}
+.badge-new  { background:#1a4a2a; border:1px solid #2a8a4a; color:#44EE88; }
+.badge-hot  { background:#4a1a1a; border:1px solid #cc3333; color:#FF6666; }
+.badge-sale { background:#2a2a10; border:1px solid #aaaa22; color:#FFFF44; }
+.badge-rare { background:#2a1a4a; border:1px solid #8844cc; color:#AA66FF; }
+.badge-leg  { background:rgba(212,100,0,0.3); border:1px solid #D44400; color:#FF8844; }
+
+/* Item visual */
+.item-visual {
+  height:160px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,rgba(0,0,0,0.3),rgba(0,0,0,0.05));
+  font-size:64px; position:relative; overflow:hidden;
+  transition:transform .3s;
+}
+.item-card:hover .item-visual { transform:scale(1.08); }
+.item-visual-img {
+  width:84%;
+  height:84%;
+  object-fit:contain;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,0.35));
+}
+.item-visual::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(circle at 50% 60%, rgba(212,168,67,0.12), transparent 65%);
+}
+/* Glow ring on hover */
+.item-visual::after {
+  content:''; position:absolute; bottom:-20px; left:50%;
+  transform:translateX(-50%);
+  width:80px; height:20px; border-radius:50%;
+  background:rgba(212,168,67,0.15);
+  filter:blur(10px);
+  opacity:0; transition:opacity .3s;
+}
+.item-card:hover .item-visual::after { opacity:1; }
+
+/* Item info */
+.item-info { padding:14px 16px 16px; }
+.item-name {
+  font-family:Arial,sans-serif; font-size:14px; font-weight:700; color:var(--paper);
+  margin-bottom:4px; line-height:1.3;
+}
+.item-desc { font-size:12px; color:rgba(244,232,200,0.5); font-style:italic; margin-bottom:10px; line-height:1.5; }
+
+/* Stats mini */
+.item-stats { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+.stat-pill {
+  background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px; padding:2px 8px; font-size:10px; color:rgba(244,232,200,0.65);
+}
+.stat-pill.gold { border-color:rgba(212,168,67,0.4); color:var(--gold); }
+.stat-pill.teal { border-color:rgba(0,255,194,0.4); color:var(--teal); }
+
+/* Price row */
+.item-footer {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.item-price {
+  display:flex; flex-direction:column;
+}
+.price-fish {
+  font-family:Arial,sans-serif; font-size:16px; font-weight:700; color:var(--gold2);
+  display:flex; align-items:center; gap:4px;
+}
+.price-usd { font-size:10px; color:rgba(244,232,200,0.35); }
+.price-old { font-size:11px; color:rgba(244,232,200,0.3); text-decoration:line-through; }
+
+/* Buy btn */
+.buy-btn {
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:var(--ink); font-family:Arial,sans-serif; font-size:11px; font-weight:700;
+  border:none; border-radius:20px; padding:8px 16px; cursor:pointer;
+  transition:all .2s; letter-spacing:.06em; white-space:nowrap;
+  box-shadow:0 4px 14px rgba(212,168,67,0.3);
+}
+.buy-btn:hover { transform:scale(1.06); box-shadow:0 6px 20px rgba(212,168,67,0.5); }
+
+/* ── SIDEPANELS ── */
+.sidepanel {
+  position:fixed; top:0; right:-400px; width:380px; height:100vh; z-index:300;
+  background:linear-gradient(180deg,#140900 0%,#0D0604 100%);
+  border-left:2px solid rgba(212,168,67,0.3);
+  transition:right .35s cubic-bezier(.4,0,.2,1);
+  display:flex; flex-direction:column;
+  box-shadow:-12px 0 40px rgba(0,0,0,0.6);
+  overflow:hidden;
+}
+.sidepanel.open { right:0; }
+.panel-header {
+  padding:18px 20px; border-bottom:1px solid rgba(212,168,67,0.2);
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(0,0,0,0.3);
+}
+.panel-title {
+  font-family:Arial,sans-serif; font-size:16px; font-weight:700; color:var(--gold2);
+  letter-spacing:.08em; display:flex; align-items:center; gap:8px;
+}
+.panel-close {
+  width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.2); color:var(--paper);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px;
+  transition:background .2s;
+}
+.panel-close:hover { background:rgba(255,80,80,0.2); border-color:rgba(255,80,80,0.5); color:#ff8888; }
+.panel-body { flex:1; overflow-y:auto; padding:16px 20px; }
+.panel-body::-webkit-scrollbar { width:4px; }
+.panel-body::-webkit-scrollbar-thumb { background:rgba(212,168,67,0.3); border-radius:2px; }
+
+/* Cart items */
+.cart-item {
+  display:flex; align-items:center; gap:12px;
+  background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px; padding:10px 12px; margin-bottom:10px;
+}
+.cart-item-icon { font-size:30px; flex-shrink:0; }
+.cart-item-info { flex:1; }
+.cart-item-name { font-family:Arial,sans-serif; font-size:12px; color:var(--paper); font-weight:600; }
+.cart-item-price { font-size:12px; color:var(--gold); }
+.cart-remove { color:rgba(255,80,80,0.6); cursor:pointer; font-size:16px; transition:color .2s; padding:4px; }
+.cart-remove:hover { color:#ff4444; }
+
+.cart-total {
+  background:rgba(212,168,67,0.1); border:1px solid rgba(212,168,67,0.3);
+  border-radius:12px; padding:14px 16px; margin-top:12px;
+  display:flex; justify-content:space-between; align-items:center;
+}
+.cart-total-label { font-family:Arial,sans-serif; font-size:13px; color:var(--paper); }
+.cart-total-val { font-family:Arial,sans-serif; font-size:20px; color:var(--gold2); font-weight:700; }
+
+.checkout-btn {
+  width:100%; background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:var(--ink); font-family:Arial,sans-serif; font-size:14px; font-weight:700;
+  border:none; border-radius:12px; padding:14px; cursor:pointer;
+  margin-top:12px; transition:all .2s; letter-spacing:.08em;
+  box-shadow:0 6px 22px rgba(212,168,67,0.35);
+}
+.checkout-btn:hover { transform:translateY(-2px); box-shadow:0 10px 30px rgba(212,168,67,0.5); }
+.empty-state { text-align:center; padding:40px 20px; color:rgba(244,232,200,0.35); font-style:italic; font-size:15px; }
+
+/* Inventory */
+.inv-grid {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px;
+}
+.inv-slot {
+  aspect-ratio:1; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1);
+  border-radius:8px; display:flex; align-items:center; justify-content:center;
+  font-size:24px; cursor:pointer; transition:all .2s; position:relative;
+}
+.inv-slot:hover { border-color:var(--gold); background:rgba(212,168,67,0.1); }
+.inv-slot.filled { border-color:rgba(212,168,67,0.3); }
+.inv-qty {
+  position:absolute; bottom:2px; right:4px;
+  font-family:Arial,sans-serif; font-size:8px; color:var(--gold); font-weight:700;
+}
+.inv-section-title {
+  font-family:Arial,sans-serif; font-size:11px; color:rgba(244,232,200,0.4);
+  letter-spacing:.12em; margin:12px 0 8px; text-transform:uppercase;
+}
+
+/* ── ACCOUNT PANEL ── */
+#acc-panel .acc-profile {
+  display:flex; flex-direction:column; align-items:center;
+  padding:24px 16px; border-bottom:1px solid rgba(212,168,67,0.2);
+  background:rgba(0,0,0,0.2);
+}
+.big-avatar {
+  width:80px; height:80px; border-radius:50%;
+  border:3px solid var(--gold); overflow:hidden;
+  background:linear-gradient(135deg,#2A6080,#0A2030);
+  display:flex; align-items:center; justify-content:center;
+  font-size:40px; margin-bottom:12px; cursor:pointer;
+  transition:border-color .2s, box-shadow .2s;
+  position:relative;
+}
+.big-avatar:hover { border-color:var(--teal); box-shadow:0 0 20px rgba(0,255,194,0.4); }
+.big-avatar .avatar-edit {
+  position:absolute; bottom:0; right:0; width:24px; height:24px;
+  background:var(--gold); border-radius:50%; font-size:12px;
+  display:flex; align-items:center; justify-content:center; color:var(--ink);
+}
+.acc-username { font-family:Arial,sans-serif; font-size:18px; color:var(--paper); font-weight:700; margin-bottom:2px; }
+.acc-title { font-size:12px; color:var(--gold); font-style:italic; margin-bottom:12px; }
+.acc-wallet {
+  display:flex; align-items:center; gap:8px;
+  background:rgba(212,168,67,0.1); border:1px solid rgba(212,168,67,0.3);
+  border-radius:20px; padding:8px 20px;
+}
+.wallet-amount { font-family:Arial,sans-serif; font-size:18px; color:var(--gold2); font-weight:700; }
+.wallet-symbol { font-size:12px; color:rgba(244,232,200,0.5); }
+
+.acc-stats {
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:1px;
+  border:1px solid rgba(255,255,255,0.08); border-radius:12px; overflow:hidden; margin-top:16px;
+  background:rgba(255,255,255,0.05);
+}
+.acc-stat {
+  padding:12px 8px; text-align:center;
+  background:rgba(0,0,0,0.3);
+}
+.acc-stat-val { font-family:Arial,sans-serif; font-size:16px; color:var(--gold2); font-weight:700; }
+.acc-stat-lbl { font-size:10px; color:rgba(244,232,200,0.4); margin-top:2px; }
+
+.acc-menu-item {
+  display:flex; align-items:center; gap:12px;
+  padding:13px 16px; border-radius:10px; cursor:pointer;
+  transition:background .2s; margin-bottom:4px;
+  border:1px solid transparent;
+}
+.acc-menu-item:hover { background:rgba(212,168,67,0.1); border-color:rgba(212,168,67,0.2); }
+.acc-menu-icon { font-size:18px; width:24px; text-align:center; }
+.acc-menu-label { font-family:Arial,sans-serif; font-size:13px; color:var(--paper); font-weight:600; }
+.acc-menu-desc { font-size:11px; color:rgba(244,232,200,0.4); }
+.acc-menu-badge {
+  margin-left:auto; background:var(--red); color:white;
+  border-radius:10px; padding:1px 6px; font-size:10px; font-weight:700;
+}
+
+/* Logout */
+.logout-btn {
+  width:100%; background:rgba(180,30,30,0.2); border:1px solid rgba(200,50,50,0.4);
+  color:#ff8888; font-family:Arial,sans-serif; font-size:13px; font-weight:700;
+  border-radius:10px; padding:12px; cursor:pointer; margin-top:16px;
+  transition:all .2s; letter-spacing:.06em;
+}
+.logout-btn:hover { background:rgba(200,40,40,0.35); border-color:#ff4444; }
+
+/* ── LOGIN MODAL ── */
+#login-modal {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,0.85); backdrop-filter:blur(12px);
+  display:none; align-items:center; justify-content:center;
+}
+#login-modal.show { display:flex; }
+#login-box {
+  background:linear-gradient(160deg,#1a0e06,#0d0604);
+  border:2px solid rgba(212,168,67,0.4);
+  border-radius:24px; padding:40px 44px; max-width:400px; width:90%;
+  text-align:center;
+  box-shadow:0 0 60px rgba(0,0,0,0.8), 0 0 30px rgba(212,168,67,0.1);
+}
+#login-box h2 {
+  font-family:Arial,sans-serif; font-size:26px; color:var(--gold2);
+  margin-bottom:6px; font-weight:900;
+}
+#login-box p { font-size:14px; color:rgba(244,232,200,0.5); margin-bottom:24px; font-style:italic; }
+.login-input {
+  width:100%; background:rgba(255,255,255,0.06);
+  border:1px solid rgba(212,168,67,0.3); border-radius:10px;
+  padding:12px 16px; color:var(--paper);
+  font-family:Arial,sans-serif; font-size:15px;
+  outline:none; margin-bottom:12px; transition:border-color .2s;
+}
+.login-input:focus { border-color:var(--gold); }
+.login-input::placeholder { color:rgba(244,232,200,0.3); }
+.login-submit {
+  width:100%; background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:var(--ink); font-family:Arial,sans-serif; font-size:14px; font-weight:700;
+  border:none; border-radius:10px; padding:14px; cursor:pointer;
+  transition:all .2s; letter-spacing:.08em; box-shadow:0 4px 20px rgba(212,168,67,0.35);
+  margin-top:4px;
+}
+.login-submit:hover { transform:translateY(-2px); }
+.login-divider { margin:16px 0; color:rgba(244,232,200,0.25); font-size:12px; letter-spacing:.1em; }
+.wallet-connect {
+  width:100%; background:rgba(98,54,255,0.2); border:1px solid rgba(98,54,255,0.5);
+  color:#AA88FF; font-family:Arial,sans-serif; font-size:13px; font-weight:700;
+  border-radius:10px; padding:12px; cursor:pointer; transition:all .2s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.wallet-connect:hover { background:rgba(98,54,255,0.35); }
+.login-close-x {
+  position:absolute; top:16px; right:16px;
+  background:rgba(255,255,255,0.1); border:none; border-radius:50%;
+  width:30px; height:30px; color:rgba(244,232,200,0.6); font-size:16px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:all .2s;
+}
+.login-close-x:hover { background:rgba(255,80,80,0.2); color:#ff8888; }
+
+/* Overlay for sidepanels */
+#panel-overlay {
+  position:fixed; inset:0; z-index:290;
+  background:rgba(0,0,0,0.5); backdrop-filter:blur(4px);
+  display:none; cursor:pointer;
+}
+#panel-overlay.show { display:block; }
+
+/* ── SELL MODAL ── */
+#sell-modal {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,0.85); backdrop-filter:blur(14px);
+  display:none; align-items:center; justify-content:center;
+}
+#sell-modal.show { display:flex; }
+#sell-box {
+  background:linear-gradient(160deg,#1a0e06,#0d0604);
+  border:2px solid rgba(212,168,67,0.45);
+  border-radius:24px; padding:36px 40px; max-width:480px; width:94%;
+  position:relative; box-shadow:0 0 60px rgba(0,0,0,0.8); max-height:90vh; overflow-y:auto;
+}
+#sell-box h2 { font-size:22px; font-weight:800; color:var(--gold2); margin-bottom:4px; }
+#sell-box .sub { font-size:13px; color:rgba(244,232,200,0.5); margin-bottom:22px; }
+.sell-item-pick { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:18px; }
+.sell-pick-slot {
+  aspect-ratio:1; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.12);
+  border-radius:10px; display:flex; align-items:center; justify-content:center;
+  font-size:22px; cursor:pointer; transition:all .2s; position:relative;
+}
+.sell-pick-slot:hover { border-color:var(--gold); background:rgba(212,168,67,0.12); }
+.sell-pick-slot.selected { border-color:var(--teal); background:rgba(0,255,194,0.12); box-shadow:0 0 12px rgba(0,255,194,0.3); }
+.sell-pick-slot .sq { position:absolute;bottom:2px;right:3px;font-size:8px;color:var(--gold);font-weight:700; }
+.sell-field { margin-bottom:14px; }
+.sell-field label { display:block; font-size:11px; color:rgba(244,232,200,0.55); margin-bottom:5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.sell-input {
+  width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(212,168,67,0.3);
+  border-radius:10px; padding:10px 14px; color:var(--paper);
+  font-family:Arial,sans-serif; font-size:14px; outline:none; transition:border-color .2s;
+}
+.sell-input:focus { border-color:var(--gold); }
+.sell-input::placeholder { color:rgba(244,232,200,0.3); }
+.sell-preview {
+  background:rgba(212,168,67,0.08); border:1px solid rgba(212,168,67,0.25);
+  border-radius:10px; padding:12px 16px; margin-bottom:14px;
+  display:flex; align-items:center; gap:12px;
+}
+.sell-preview-icon { font-size:32px; }
+.sell-preview-name { font-size:14px; font-weight:700; color:var(--paper); }
+.sell-preview-fee { font-size:11px; color:rgba(244,232,200,0.45); margin-top:2px; }
+.sell-preview-price { margin-left:auto; font-size:18px; font-weight:800; color:var(--gold2); }
+.sell-submit {
+  width:100%; background:linear-gradient(135deg,#c8a020,var(--gold2));
+  color:var(--ink); font-family:Arial,sans-serif; font-size:15px; font-weight:700;
+  border:none; border-radius:12px; padding:14px; cursor:pointer; margin-top:4px;
+  transition:all .2s; box-shadow:0 4px 20px rgba(212,168,67,0.4);
+}
+.sell-submit:hover { transform:translateY(-2px); }
+.sell-close-x {
+  position:absolute; top:14px; right:16px;
+  background:rgba(255,255,255,0.08); border:none; border-radius:50%;
+  width:30px; height:30px; color:rgba(244,232,200,0.5); font-size:16px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s;
+}
+.sell-close-x:hover { background:rgba(255,80,80,0.2); color:#ff8888; }
+.sell-img-upload {
+  display:block; width:100%; background:rgba(255,255,255,0.04);
+  border:2px dashed rgba(212,168,67,0.3); border-radius:10px;
+  padding:16px; text-align:center; cursor:pointer; transition:border-color .2s; box-sizing:border-box;
+}
+.sell-img-upload:hover { border-color:var(--gold); }
+.sell-img-upload input[type=file] { display:none; }
+#sell-img-placeholder { color:rgba(244,232,200,0.4); font-size:13px; }
+#sell-img-preview { max-width:100%; max-height:140px; border-radius:8px; object-fit:contain; margin-top:8px; }
+.sell-img-remove {
+  display:inline-block; margin-top:6px; font-size:11px; color:rgba(255,120,120,0.7);
+  cursor:pointer; text-decoration:underline;
+}
+.sell-img-remove:hover { color:#ff8888; }
+/* P2P Listings */
+#p2p-section { display:none; padding:0 24px 40px; max-width:1400px; margin:0 auto; }
+#p2p-section.show { display:block; }
+.p2p-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+.p2p-title { font-size:20px; font-weight:800; color:var(--gold2); display:flex; align-items:center; gap:8px; }
+.sell-now-btn {
+  display:flex; align-items:center; gap:8px;
+  background:linear-gradient(135deg,#c8a020,var(--gold2));
+  color:var(--ink); font-family:Arial,sans-serif; font-size:13px; font-weight:700;
+  border:none; border-radius:22px; padding:10px 22px; cursor:pointer;
+  transition:all .2s; box-shadow:0 4px 18px rgba(212,168,67,0.35);
+}
+.sell-now-btn:hover { transform:translateY(-2px); }
+#p2p-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:18px; }
+.p2p-card {
+  background:linear-gradient(160deg,#2a1608,#1a0e06);
+  border:1px solid rgba(212,168,67,0.2); border-radius:16px; overflow:hidden;
+  transition:transform .25s, box-shadow .25s, border-color .25s;
+}
+.p2p-card:hover { transform:translateY(-6px); box-shadow:0 16px 40px rgba(0,0,0,0.5); border-color:rgba(212,168,67,0.55); }
+.p2p-card-header { padding:14px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,0.06); }
+.p2p-seller-avatar {
+  width:34px; height:34px; border-radius:50%;
+  background:linear-gradient(135deg,#2A6080,#0A2030);
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; border:1px solid rgba(212,168,67,0.3); flex-shrink:0;
+}
+.p2p-seller-name { font-size:13px; font-weight:700; color:var(--paper); }
+.p2p-seller-rep { font-size:10px; color:var(--gold); }
+.p2p-time { margin-left:auto; font-size:10px; color:rgba(244,232,200,0.3); }
+.p2p-card-body { padding:14px 16px; display:flex; align-items:center; gap:12px; }
+.p2p-item-icon { font-size:40px; }
+.p2p-item-name { font-size:14px; font-weight:700; color:var(--paper); margin-bottom:3px; }
+.p2p-item-desc { font-size:11px; color:rgba(244,232,200,0.45); line-height:1.5; }
+.p2p-card-footer {
+  padding:12px 16px; display:flex; align-items:center; justify-content:space-between;
+  background:rgba(0,0,0,0.2); border-top:1px solid rgba(255,255,255,0.05);
+}
+.p2p-price { font-size:18px; font-weight:800; color:var(--gold2); }
+.p2p-usd { font-size:10px; color:rgba(244,232,200,0.35); display:block; }
+.p2p-buy-btn {
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:var(--ink); font-family:Arial,sans-serif; font-size:12px; font-weight:700;
+  border:none; border-radius:18px; padding:8px 18px; cursor:pointer; transition:all .2s;
+}
+.p2p-buy-btn:hover { transform:scale(1.06); }
+/* Mode switch tabs */
+#mode-tabs { display:flex; gap:6px; padding:0 24px 0; margin-bottom:16px; }
+.mode-tab {
+  font-family:Arial,sans-serif; font-size:13px; font-weight:700; letter-spacing:.04em;
+  padding:9px 22px; border-radius:22px; cursor:pointer;
+  background:rgba(255,255,255,0.05); color:rgba(244,232,200,0.5);
+  border:1px solid rgba(255,255,255,0.08); transition:all .22s;
+}
+.mode-tab:hover { color:var(--paper); border-color:rgba(212,168,67,0.35); }
+.mode-tab.active { background:rgba(212,168,67,0.18); color:var(--gold2); border-color:rgba(212,168,67,0.55); }
+/* ── TOAST ── */
+#toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px);
+  z-index:600; background:rgba(10,4,2,0.95); border:1px solid var(--gold);
+  border-radius:30px; padding:12px 24px; display:flex; align-items:center; gap:10px;
+  color:var(--paper); font-size:14px; font-family:Arial,sans-serif;
+  box-shadow:0 8px 30px rgba(0,0,0,0.5);
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+  opacity:0; pointer-events:none;
+}
+#toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+#toast-icon { font-size:20px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:rgba(0,0,0,0.2); }
+::-webkit-scrollbar-thumb { background:rgba(212,168,67,0.25); border-radius:3px; }
+</style>
+<style type="text/css">:root img[width="728"][height="90"], :root [href="https://adstub.net/cina777/"], :root [href="https://adstub.net/arab777/"], :root [href="https://adstub.net/ratu89/"], :root [href="https://adstub.net/judi89/"], :root [href^="//mage98rquewz.com/"], :root [href^="//x4pollyxxpush.com/"], :root span[id^="ezoic-pub-ad-placeholder-"], :root ins.adsbygoogle[data-ad-slot], :root ins.adsbygoogle[data-ad-client], :root img[src^="https://s-img.adskeeper.com/"], :root guj-ad, :root gpt-ad, :root div[ow-ad-unit-wrapper], :root div[id^="zergnet-widget"], :root div[id^="vuukle-ad-"], :root div[id^="taboola-stream-"], :root div[id^="sticky_ad_"], :root div[id^="st"][style^="z-index: 999999999;"], :root div[id^="rc-widget-"], :root div[id^="mrec-leaderboard-"], :root div[id^="gpt_ad_"], :root div[id^="ezoic-pub-ad-"], :root div[id^="dfp-ad-"], :root div[id^="crt-"][style], :root div[id^="apn_native_ad_slot_"], :root div[id^="adspot-"], :root div[id^="adrotate_widgets-"], :root ps-connatix-module, :root div[id^="ad_position_"], :root div[id^="ad-div-"], :root div[id*="ScriptRoot"], :root div[id*="MarketGid"], :root [href="https://adstub.net/rusia777/"], :root div[data-id-advertdfpconf], :root div[data-dfp-id], :root hl-adsense, :root div[data-contentexchange-widget], :root div[data-alias="300x250 Ad 2"], :root div[data-adunit-path], :root div[data-adname], :root div[data-ad-placeholder], :root a[href^="https://osfultrbriolenai.info/"], :root div[class^="Adstyled__AdWrapper-"], :root a[href^="https://go.xlviiirdr.com"], :root div[class$="-adlabel"], :root display-ads, :root a[href^="https://go.grinsbest.com/"], :root citrus-ad-wrapper, :root a[href^="https://s.zlinkd.com/"], :root bottomadblock, :root amp-fx-flying-carpet, :root amp-embed[type="taboola"], :root amp-connatix-player, :root div[id^="google_dfp_"], :root ad-slot, :root a[href^="https://www.purevpn.com/"][href*="&utm_source=aff-"], :root a[href^="https://www.privateinternetaccess.com/"] > img, :root a[href^="https://www.onlineusershielder.com/"], :root a[href^="https://financeads.net/tc.php?"], :root a[href^="https://www.mrskin.com/tour"], :root a[href^="https://www.infowarsstore.com/"] > img, :root a[href^="https://ak.psaltauw.net/"], :root broadstreet-zone-container, :root a[href^="https://www.highperformancecpmgate.com/"], :root amp-ad, :root a[href^="https://www.highcpmrevenuenetwork.com/"], :root a[href^="https://www.get-express-vpn.com/offer/"], :root a[href^="https://lnkxt.bannerator.com/"], :root a[href^="https://www.geekbuying.com/dynamic-ads/"], :root [href^="https://groorsoa.net/"], :root a[href^="https://www.financeads.net/tc.php?"], :root a[href^="https://www.effectiveratecpm.com/"], :root [href^="https://www.herbanomic.com/"] > img, :root a[href^="https://www.dql2clk.com/"], :root a[href^="https://www.nutaku.net/signup/landing/"], :root a[href^="https://www.dating-finder.com/signup/?ai_d="], :root a[href^="https://explore-site.com/"], :root a[href^="https://www.brazzersnetwork.com/landing/"], :root [data-template-type="nativead"], :root a[href^="https://www.adultempire.com/"][href*="?partner_id="], :root a[href^="https://voluum.prom-xcams.com/"], :root a[href^="https://twinrdsyte.com/"], :root a[href^="https://twinrdsrv.com/"], :root a[href^="https://syndicate.contentsserved.com/"], :root div[data-alias="300x250 Ad 1"], :root a[href^="https://trk.nfl-online-streams.club/"], :root a[href^="https://tracking.avapartner.com/"], :root a[href^="https://track.wg-aff.com"], :root a[href^="https://track.ultravpn.com/"], :root a[href^="https://track.afcpatrk.com/"], :root a[href^="https://track.adform.net/"], :root a[href^="https://torguard.net/aff.php"] > img, :root [data-identity="adhesive-ad"], :root a[href^="https://tc.tradetracker.net/"] > img, :root a[href^="https://tatrck.com/"], :root [href^="https://zstacklife.com/"] img, :root a[href^="https://click.candyoffers.com/"], :root a[href^="https://t.aslnk.link/"], :root a[onmousedown^="this.href='https://paid.outbrain.com/network/redir?"], :root a[href^="https://t.ajump1.com/"], :root a[href^="https://t.adating.link/"], :root a[href^="https://go.trackitalltheway.com/"], :root [href^="https://track.fiverr.com/visit/"] > img, :root a[href^="https://syndication.exoclick.com/"], :root a[href^="https://syndication.dynsrvtbg.com/"], :root .gnt_em_vp_c[data-g-s="vp_dk"], :root div[data-ad-wrapper], :root a[href^="https://svb-analytics.trackerrr.com/"], :root a[onmousedown^="this.href='https://paid.outbrain.com/network/redir?"] + .ob_source, :root a[href^="http://www.iyalc.com/"], :root a[href^="https://claring-loccelkin.com/"], :root a[href^="https://stardomcoit.com/"], :root a[href^="https://track.aftrk5.com/"], :root a[href^="https://slkmis.com/"], :root a[href^="https://myclick-2.com/"], :root a[href^="https://sexynearme.com/"], :root [data-ad-manager-id], :root a[href^="https://s.zlinkr.com/"], :root [href="https://adstub.net/gaza88/"], :root a[href^="https://ad.doubleclick.net/"], :root a[href^="https://static.fleshlight.com/images/banners/"], :root a[href^="https://s.zlink7.com/"], :root a[href^="https://s.ma3ion.com/"], :root a[href^="https://s.eunow4u.com/"], :root a[href^="https://random-affiliate.atimaze.com/"], :root #kt_player > div[style$="display: block;"][style*="inset: 0px;"], :root [href$="/sexdating.php"], :root a[href^="https://quotationfirearmrevision.com/"], :root a[href^="https://pubads.g.doubleclick.net/"], :root a[href^="https://prf.hn/click/"][href*="/camref:"] > img, :root a[href^="https://serve.awmdelivery.com/"], :root a[href^="https://www.dating-finder.com/?ai_d="], :root a[href^="https://prf.hn/click/"][href*="/adref:"] > img, :root [href^="https://ap.octopuspop.com/click/"] > img, :root app-ad, :root a[href^="https://postback1win.com/"], :root a[href^="https://a.adtng.com/"], :root a[href^="https://playnano.online/offerwalls/?ref="], :root a[href^="https://mmwebhandler.aff-online.com/"], :root a[href^="https://www.bet365.com/"][href*="affiliate="], :root a[href^="https://pb-track.com/"], :root a[href^="https://pb-front.com/"], :root a[href^="https://paid.outbrain.com/network/redir?"], :root a[href^="https://streamate.com/landing/click/"], :root a[href^="https://upsups.click/"], :root a[href^="https://ndt5.net/"], :root a[href^="https://natour.naughtyamerica.com/track/"], :root a[href^="https://mediaserver.entainpartners.com/renderBanner.do?"], :root [data-ad-name], :root a[href^="https://loboclick.com/"], :root a[href^="https://lead1.pl/"], :root a[href^="https://landing.brazzersnetwork.com/"], :root a[href^="https://juicyads.in/"], :root a[href^="https://snowdayonline.xyz/"], :root a[href^="https://join.dreamsexworld.com/"], :root a[href^="https://join.bannedsextapes.com/track/"], :root a[href^="https://jaxofuna.com/"], :root a[href^="https://italarizege.xyz/"], :root a[href^="https://identicaldrench.com/"], :root ad-shield-ads, :root a[href^="https://hot-growngames.life/"], :root a[href^="https://helmethomicidal.com/"], :root display-ad-component, :root a[href^="https://golinks.work/"], :root a[href^="https://s.zlinkn.com/"], :root a[href^="https://go.xxxvjmp.com/"], :root a[href^="https://go.xxxjmp.com"], :root a[href^="https://zirdough.net/"], :root [class^="tile-picker__CitrusBannerContainer-sc-"], :root a[href^="https://go.xxxiijmp.com"], :root a[href^="https://go.xtbaffiliates.com/"], :root [data-role="tile-ads-module"], :root a[href^="https://go.xlviirdr.com"], :root a[href^="https://go.xlivrdr.com"], :root a[href^="https://ismlks.com/"], :root [href^="https://www.mypillow.com/"] > img, :root a[href^="https://go.xlirdr.com"], :root [data-css-class="dfp-inarticle"], :root a[href^="https://go.tmrjmp.com"], :root a[href^="https://go.markets.com/visit/?bta="], :root a[href^="https://billing.purevpn.com/aff.php"] > img, :root a[href^="https://go.hpyrdr.com/"], :root a[href^="https://lijavaxa.com/"], :root a[href^="https://go.goaserv.com/"], :root app-large-ad, :root [href^="https://turtlebids.irauctions.com/"] img, :root div[data-adunit], :root a[href^="https://go.etoro.com/"] > img, :root a[href^="https://go.dmzjmp.com"], :root a[href^="https://www.bang.com/?aff="], :root #mgb-container > #mgb, :root a[href^="https://go.admjmp.com"], :root a[href^="https://get.surfshark.net/aff_c?"][href*="&aff_id="] > img, :root a[href^="https://datewhisper.life/"], :root a[href^="https://click.linksynergy.com/fs-bin/"] > img, :root a[href^="https://get-link.xyz/"], :root a[href^="https://www.mrskin.com/account/"], :root a[href^="https://www.adskeeper.com"], :root a[data-redirect^="https://paid.outbrain.com/network/redir?"], :root [href^="https://clicks.affstrack.com/"] > img, :root a[href^="https://engine.phn.doublepimp.com/"], :root a[href^="https://dl-protect.net/"], :root a[href*=".foxqck.com/"], :root a[href^="https://ctosrd.com/"], :root a[href^="https://go.bushheel.com/"], :root a[href^="https://ctjdwm.com/"], :root [href="//sexcams.plus/"], :root a[href^="https://camfapr.com/landing/click/"], :root a[href^="https://prf.hn/click/"][href*="/creativeref:"] > img, :root a[href*="&maxads="], :root a[href^="http://www.adultempire.com/unlimited/promo?"][href*="&partner_id="], :root a[href^="https://1betandgonow.com/"], :root a[href^="https://chaturbate.com/in/?"], :root a[href^="https://t.ajrkm1.com/"], :root a[href^="https://bongacams10.com/track?"], :root a[href*=".g2afse.com/"], :root a[href^="https://bodelen.com/"], :root a[href^="//hoodingluster.com/"], :root a[href^="https://black77854.com/"], :root a[href^="https://getmatchedlocally.com/"], :root app-advertisement, :root a[href^="https://rixofa.com/"], :root a[href^="https://best-experience-cool.com/"], :root [data-taboola-options], :root a[href^="https://believessway.com/"], :root a[href^="https://Click.ggpickaff.com/"], :root a[href^="https://banners.livepartners.com/"], :root a[href^="http://revolvemockerycopper.com/"], :root a[href^="https://awptjmp.com/"], :root a[href^="https://join.sexworld3d.com/track/"], :root a[href^="https://aweptjmp.com/"], :root a[href^="https://ausoafab.net/"], :root a[href^="https://clicks.pipaffiliates.com/"], :root a[href^="https://aj1070.online/"], :root a[href^="https://a.bestcontentoperation.top/"], :root a[href^="https://adultfriendfinder.com/go/"], :root a[href^="https://ads.planetwin365affiliate.com/"], :root a[href^="https://ads.leovegas.com/"], :root a[href^="https://go.xlvirdr.com"], :root img[src^="https://images.purevpnaffiliates.com"], :root a[href^="https://porntubemate.com/"], :root a[href^="https://click.dtiserv2.com/"], :root a[href^="https://clickadilla.com/"], :root a[href^="https://a.medfoodhome.com/"], :root a[href^="https://cam4com.go2cloud.org/"], :root .nya-slot[style], :root a[href^="https://a.bestcontentweb.top/"], :root atf-ad-slot, :root a[href^="https://a2.adform.net/"], :root a[href^="https://a.candyai.love/"], :root .banner-img > .pbl, :root [data-m-ad-id], :root a[href^="https://a-ads.com/"], :root a[href^="https://1winpb.com/"], :root div[id^="optidigital-adslot"], :root [href^="https://wsup.ai/"], :root a[href^="https://123-stream.org/"], :root a[href^="https://in.rabbtrk.com/"], :root a[href^="http://www.h4trck.com/"], :root [href^="https://a.acebet.com/api/click?"], :root a[href^="http://www.friendlyduck.com/AF_"], :root a[href^="http://partners.etoro.com/"], :root [href="https://chaturbate.jjgirls.com/"] > img, :root a[href^="http://cam4com.go2cloud.org/aff_c?"], :root a[href^="https://ads.betfair.com/redirect.aspx?"], :root amp-ad-custom, :root a[href^="http://trk.globwo.online/"], :root a[onclick^="window.location.replace('https://random-affiliate.atimaze.com/"], :root a[href^="https://bongacams2.com/track?"], :root a-ad, :root a[href^="https://offhandpump.com/"], :root a[href^="http://stickingrepute.com/"], :root #slashboxes > .deals-rail, :root div[aria-label="Ads"], :root [href^="http://mypillow.com/"] > img, :root a[href^="http://bongacams.com/track?"], :root a[href^="//startgaming.net/tienda/" i], :root a[href^="https://a.medfoodsafety.com/"], :root a[href^="//go.eabids.com/"], :root a[href^=" https://www.friendlyduck.com/AF_"], :root [data-cl-spot-id], :root a[href*="/jump/next.php?r="], :root a[href^="https://go.nordvpn.net/aff"] > img, :root .\[\&_\.gdprAdTransparencyCogWheelButton\]\:\!pjra-z-\[5\], :root [href^="http://clicks.totemcash.com/"], :root a[href^="https://ad.zanox.com/ppc/"] > img, :root [data-d-ad-id], :root a[href*=".engine.adglare.net/"], :root div[id^="lazyad-"], :root a[href^="http://com-1.pro/"], :root [href^="https://www.profitablegatecpm.com/"], :root a[href*=".cfm?domain="][href*="&fp="], :root a[href^="https://ab.advertiserurl.com/aff/"], :root a[data-oburl^="https://paid.outbrain.com/network/redir?"], :root [id^="section-ad-banner"], :root [id^="ad_slider"], :root a[href^="https://www.goldenfrog.com/vyprvpn?offer_id="][href*="&aff_id="], :root a[href^="https://wmctjd.com/"], :root a[href*="//jjgirls.com/sex/Chaturbate"], :root [id^="ad-wrap-"], :root [href^="https://zone.gotrackier.com/"], :root a[href^="http://sarcasmadvisor.com/"], :root [href^="https://www.restoro.com/"], :root a[href^="https://track.totalav.com/"], :root a[href^="https://ctrdwm.com/"], :root [href^="https://www.targetingpartner.com/"], :root a[href^="https://join.virtuallust3d.com/"], :root .section-subheader > .section-hotel-prices-header, :root [href^="https://www.hostg.xyz/"] > img, :root a[href^="https://bngpt.com/"], :root a[href^="https://www.sheetmusicplus.com/"][href*="?aff_id="], :root a[href^="http://adultfriendfinder.com/go/"], :root a[href^="https://fastestvpn.com/lifetime-special-deal?a_aid="], :root a[href^="https://tour.mrskin.com/"], :root div[id^="ad-position-"], :root a[href^="https://www.toprevenuegate.com/"], :root a[href^="https://bc.game/"], :root a[href^="http://join.brokestraightboys.com/track/"], :root div[id^="div-ads-"], :root [href^="https://rapidgator.net/article/premium/ref/"], :root [href^="https://join.girlsoutwest.com/"], :root a[href^="https://activate-game.com/"], :root .scroll-fixable.rail-right > .deals-rail, :root [data-wpas-zoneid], :root a[href^="https://track.aftrk3.com/"], :root [href^="https://join3.bannedsextapes.com"], :root div[data-adzone], :root div[id^="adngin-"], :root [data-rc-widget], :root span[data-ez-ph-id], :root [href^="https://track.aftrk1.com/"], :root [href^="https://join.playboyplus.com/track/"], :root a[href^="https://go.xxxijmp.com"], :root [href^="https://istlnkcl.com/"], :root a[href^="https://trk.softonixs.xyz/"], :root a[href^="https://iqbroker.com/"][href*="?aff="], :root [href^="https://rpwmct.com/"], :root [href^="https://wct.link/click?"], :root a[href^="https://t.acam.link/"], :root a[href^="https://go.strpjmp.com/"], :root [href^="https://url.totaladblock.com/"], :root a[href^="https://go.rmishe.com/"], :root [href^="https://ilovemyfreedoms.com/landing-"], :root [href="https://adstub.net/indo666/"], :root [href^="https://glersakr.com/"], :root a[href^="https://tm-offers.gamingadult.com/"], :root [href^="https://charmingdatings.life/"], :root [data-id^="div-gpt-ad"], :root a[href^="https://tracker.loropartners.com/"], :root [href^="https://awbbjmp.com/"], :root a[href^="https://www.friendlyduck.com/AF_"], :root [href^="https://ad1.adfarm1.adition.com/"], :root a[href^="https://t.ajrkm3.com/"], :root [href^="https://aads.com/campaigns/"], :root a[href^="https://fc.lc/ref/"], :root a[href^="https://go.bbrdbr.com"], :root a[href^="http://tc.tradetracker.net/"] > img, :root a[href^="https://s.zlink3.com/"], :root a[href^="http://sneakyadministration.com/"], :root [href^="https://www.brighteonstore.com/products/"] img, :root a[href^="https://bngprm.com/"], :root [href^="https://shiftnetwork.infusionsoft.com/go/"] > img, :root [href^="http://www.mypillow.com/"] > img, :root .ob_container .item-container-obpd, :root [id^="div-gpt-ad"], :root [href="https://jdrucker.com/gold"] > img, :root a[href^="https://join.virtualtaboo.com/track/"], :root [id^="ad_sky"], :root [name^="google_ads_iframe"], :root aside[id^="adrotate_widgets-"], :root a[href^="https://www.liquidfire.mobi/"], :root DFP-AD, :root .grid > .container > #aside-promotion, :root [data-type="ad-vertical"], :root [href^="https://go.xlrdr.com"], :root a[href^="https://s.cant3am.com/"], :root [data-testid^="taboola-"], :root [data-testid^="section-AdRowBillboard"], :root a[href^="https://track.1234sd123.com/"], :root zeus-ad, :root [data-testid="prism-ad-wrapper"], :root [href^="https://ad.admitad.com/"], :root [href^="https://mypillow.com/"] > img, :root [data-testid="ad_testID"], :root [data-mobile-ad-id], :root [data-dynamic-ads], :root a[href^="https://gamingadlt.com/?offer="], :root [data-desktop-ad-id], :root a[href^="https://go.rmhfrtnd.com"], :root a[href^="https://pb-imc.com/"], :root a[href^="https://www8.smartadserver.com/"], :root topadblock, :root a[href^="//s.zlinkd.com/"], :root [href^="https://mypatriotsupply.com/"] > img, :root [data-testid="adBanner-wrapper"], :root [href^="https://mylead.global/stl/"] > img, :root a[href*=".adsrv.eacdn.com/"], :root [href^="https://antiagingbed.com/discount/"] > img, :root #teaser1[style^="width:autopx;"], :root [href^="https://www.cloudways.com/en/?id"], :root [data-asg-ins], :root [data-block-type="ad"], :root [data-ad-width], :root a[href^="https://clickins.slixa.com/"], :root [onclick*="content.ad/"], :root a[href^="https://go.cmtaffiliates.com/"], :root [href^="https://optimizedelite.com/"] > img, :root div[data-ad-region], :root AMP-AD, :root [data-ad-cls], :root a[href^="https://www.adxsrve.com/"], :root a[href^="https://click.Ggpickaff.com/"], :root [data-ez-name], :root a[href^="https://go.mnaspm.com/"], :root a[href^="https://service.bv-aff-trx.com/"], :root a[href^="https://6-partner.com/"], :root [class^="s2nPlayer"], :root [href^="https://affiliate.fastcomet.com/"] > img, :root [class^="adDisplay-module"], :root a[href^="https://adclick.g.doubleclick.net/"], :root [data-freestar-ad][id], :root AD-SLOT, :root a[href^="https://combodef.com/"], :root a[href^="https://click.hoolig.app/"], :root a[href^="https://www.googleadservices.com/pagead/aclk?"] > img, :root [data-ad-module], :root a[href^="https://a.bestcontentfood.top/"], :root #kt_player > a[target="_blank"], :root a[href^="https://go.skinstrip.net"][href*="?campaignId="], :root #teaser2[style^="width:autopx;"], :root [data-revive-zoneid], :root a[href^="https://losingoldfry.com/"], :root div[id^="div-gpt-"], :root a[href^="https://gml-grp.com/"], :root .ob_dual_right > .ob_ads_header ~ .odb_div, :root div[data-ad-targeting], :root a[style="width:100%;height:100%;z-index:10000000000000000;position:absolute;top:0;left:0;"], :root [href^="https://www.avantlink.com/click.php"] img, :root [data-testid="commercial-label-taboola"], :root [class^="div-gpt-ad"], :root a[href^="https://traffdaq.com/"], :root #teaser3[style^="width:autopx;"], :root a[href^="https://go.hpyjmp.com"], :root iframe[scrolling="no"][sandbox*="allow-popups allow-modals"][style^="width: 100%; height: 100%; border: none;"], :root [href^="https://mystore.com/"] > img, :root [class^="amp-ad-"], :root a[href^="https://clixtrac.com/"], :root a[href^="https://wittered-mainging.com/"], :root #teaser3[style="width: 100%;text-align: center;display: scroll;position:fixed;bottom: 0;margin: 0 auto;z-index: 103;"] { display: none !important; }</style><link id="gfont-Quicksand" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&amp;display=swap"><link id="gfont-Work-Sans" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&amp;display=swap"></head>
+<body data-cc-id="cc-1">
+
+<!-- ── TOP BAR ── -->
+<div id="topbar">
+  <a href="index.html" id="back-btn">◀ Trang chủ</a>
+
+  <div id="mp-logo">FISHTO <span>MARKET</span></div>
+
+  <div id="search-wrap">
+    <span id="search-icon">🔍</span>
+    <input id="search-input" type="text" placeholder="Tìm kiếm vật phẩm...">
+  </div>
+
+  <div id="token-bar">
+    <span id="token-icon">🐟</span>
+    <span id="token-amount">12,480</span>
+    <span id="token-label">$FISH</span>
+  </div>
+
+  <div id="swap-btn" onclick="openSwap()">
+    <span>⇄</span>
+    <span>Đổi Token</span>
+  </div>
+
+  <div id="topbar-right-actions">
+    <div id="acc-btn" onclick="togglePanel('account')">
+      <div id="acc-avatar">🧑‍🌾</div>
+      <div>
+        <div id="acc-name" style="font-family: &quot;Times New Roman&quot;">Ngư Dân</div>
+        <div id="acc-rank">⭐ Thợ câu cá</div>
+      </div>
+    </div>
+    <div id="bag-btn" onclick="togglePanel('inventory')">🎒</div>
+    <div id="cart-btn" onclick="togglePanel('cart')">🛒<span id="cart-count">0</span></div>
+  </div>
+</div>
+
+<!-- ── HERO ── -->
+<div id="hero">
+  <div id="hero-text">
+    <h1>Chợ <span>Đại Dương</span></h1>
+    <p>Mua bán vật phẩm, nâng cấp thuyền và săn cá hiếm bằng $FISH token</p>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <div class="hero-stat"><span class="s-val" style="font-family: Arial">1,247</span><span class="s-lbl">&nbsp;Vật phẩm</span></div>
+    <div class="hero-stat"><span class="s-val">98K</span><span class="s-lbl">&nbsp;Người dùng</span></div>
+    <div class="hero-stat"><span class="s-val">610₫</span><span class="s-lbl">&nbsp;/ $FISH</span></div>
+  </div>
+</div>
+<hr class="rope-divider">
+
+<!-- ── CATEGORY TABS ── -->
+<div id="cat-tabs">
+  <button class="cat-tab active" data-cat="all" onclick="filterCat(this,'all')">
+    Tất cả <span class="tab-count">18</span>
+  </button>
+  <button class="cat-tab" data-cat="rod" onclick="filterCat(this,'rod')">
+    Cần câu &amp; Phụ kiện <span class="tab-count">6</span>
+  </button>
+  <button class="cat-tab" data-cat="boat" onclick="filterCat(this,'boat')">
+    Thuyền &amp; Nâng cấp <span class="tab-count">6</span>
+  </button>
+  <button class="cat-tab" data-cat="fish" onclick="filterCat(this,'fish')">
+    Cá hiếm &amp; Pet <span class="tab-count">6</span>
+  </button>
+</div>
+
+<!-- Sort bar -->
+<div id="sort-bar">
+  <span id="items-found">Hiển thị 18 vật phẩm</span>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <select id="sort-select" onchange="sortItems(this.value)">
+      <option value="default">Mặc định</option>
+      <option value="price-asc">Giá: Thấp → Cao</option>
+      <option value="price-desc">Giá: Cao → Thấp</option>
+      <option value="newest">Mới nhất</option>
+      <option value="rare">Độ hiếm</option>
+    </select>
+    <button class="sell-now-btn" onclick="openSellModal()">＋ Đăng bán</button>
+  </div>
+</div>
+
+<!-- ── ITEMS GRID ── -->
+<div id="items-grid">
+    <div class="item-card" data-id="1" onclick="addToCart(1)">
+      <div class="item-badge badge-hot">🔥 HOT</div>
+      <div class="item-visual">🎣</div>
+      <div class="item-info">
+        <div class="item-name">Cần Câu Thần Hải</div>
+        <div class="item-desc">Cần câu bằng gỗ trầm biển, tầm câu tăng 40%</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">⚡ +40% tầm</span><span class="stat-pill gold">💪 Lực kéo x2</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 1,200</div>
+            <div class="price-usd">≈ $1.49</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(1)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="2" onclick="addToCart(2)">
+      <div class="item-badge badge-rare">💎 RARE</div>
+      <div class="item-visual">🏅</div>
+      <div class="item-info">
+        <div class="item-name">Cần Vàng Hoàng Đế</div>
+        <div class="item-desc">Cần câu mạ vàng 24K, giảm 30% thời gian reel</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">⚡ -30% reel</span><span class="stat-pill gold">💎 Rare</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            <div class="price-old">🐟 6,000</div>
+            <div class="price-fish">🐟 4,800</div>
+            <div class="price-usd">≈ $5.95</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(2)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="3" onclick="addToCart(3)">
+      <div class="item-badge badge-new">✨ NEW</div>
+      <div class="item-visual">🦈</div>
+      <div class="item-info">
+        <div class="item-name">Mồi Cá Mập Đặc Biệt</div>
+        <div class="item-desc">Mồi chuyên dụng thu hút cá mập và cá lớn</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🎯 +80% cá lớn</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 380</div>
+            <div class="price-usd">≈ $0.47</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(3)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="4" onclick="addToCart(4)">
+      
+      <div class="item-visual">⚓</div>
+      <div class="item-info">
+        <div class="item-name">Lưỡi Câu Titan</div>
+        <div class="item-desc">Lưỡi câu làm từ titan nguyên chất, không bao giờ gãy</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🛡️ Bền vô hạn</span><span class="stat-pill gold">⚡ +20% tốc</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 960</div>
+            <div class="price-usd">≈ $1.19</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(4)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="5" onclick="addToCart(5)">
+      <div class="item-badge badge-leg">👑 LEG</div>
+      <div class="item-visual">🧵</div>
+      <div class="item-info">
+        <div class="item-name">Dây Câu Huyền Thoại</div>
+        <div class="item-desc">Dây câu ma thuật, chịu được cá lớn nhất đại dương</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">💪 Sức bền x5</span><span class="stat-pill gold">🎣 +50% tầm</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 2,200</div>
+            <div class="price-usd">≈ $2.73</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(5)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="6" onclick="addToCart(6)">
+      <div class="item-badge badge-sale">🏷️ SALE</div>
+      <div class="item-visual">🪣</div>
+      <div class="item-info">
+        <div class="item-name">Hộp Mồi Thần Kỳ</div>
+        <div class="item-desc">Hộp chứa 50 loại mồi đặc biệt từ khắp đại dương</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🐟 50 loại mồi</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            <div class="price-old">🐟 700</div>
+            <div class="price-fish">🐟 550</div>
+            <div class="price-usd">≈ $0.68</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(6)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="7" onclick="addToCart(7)">
+      
+      <div class="item-visual">⛵</div>
+      <div class="item-info">
+        <div class="item-name">Thuyền Gỗ Sồi</div>
+        <div class="item-desc">Thuyền cổ điển làm từ gỗ sồi già, bền và ổn định</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🛡️ Độ bền +60%</span><span class="stat-pill gold">⛵ Tốc độ: 12 hải lý</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 3,500</div>
+            <div class="price-usd">≈ $4.34</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(7)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="8" onclick="addToCart(8)">
+      <div class="item-badge badge-leg">👑 LEG</div>
+      <div class="item-visual">🚢</div>
+      <div class="item-info">
+        <div class="item-name">Pháo Hạm Đại Dương</div>
+        <div class="item-desc">Thuyền chiến khổng lồ, chinh phục mọi vùng biển</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">⭐ Legendary</span><span class="stat-pill gold">🌊 Mọi vùng biển</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 18,000</div>
+            <div class="price-usd">≈ $22.32</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(8)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="9" onclick="addToCart(9)">
+      <div class="item-badge badge-hot">🔥 HOT</div>
+      <div class="item-visual">🏴‍☠️</div>
+      <div class="item-info">
+        <div class="item-name">Buồm Đỏ Hải Tặc</div>
+        <div class="item-desc">Buồm đỏ huyền thoại, tăng 50% tốc độ thuyền</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">⚡ +50% tốc độ</span><span class="stat-pill gold">🎨 Visual đẹp</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 1,800</div>
+            <div class="price-usd">≈ $2.23</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(9)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="10" onclick="addToCart(10)">
+      
+      <div class="item-visual">⚓</div>
+      <div class="item-info">
+        <div class="item-name">Neo Vàng Thuyền Trưởng</div>
+        <div class="item-desc">Neo làm từ vàng cổ đại, ổn định tuyệt đối</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🛡️ Ổn định max</span><span class="stat-pill gold">💎 Vàng 24K</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 2,400</div>
+            <div class="price-usd">≈ $2.98</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(10)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="11" onclick="addToCart(11)">
+      <div class="item-badge badge-new">✨ NEW</div>
+      <div class="item-visual">🏮</div>
+      <div class="item-info">
+        <div class="item-name">Đèn Hải Đăng Mini</div>
+        <div class="item-desc">Đèn hải đăng thu hút cá vào ban đêm +70%</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🌙 +70% cá đêm</span><span class="stat-pill gold">💡 Phát sáng</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 880</div>
+            <div class="price-usd">≈ $1.09</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(11)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="12" onclick="addToCart(12)">
+      <div class="item-badge badge-rare">💎 RARE</div>
+      <div class="item-visual">🗺️</div>
+      <div class="item-info">
+        <div class="item-name">Bản Đồ Kho Báu</div>
+        <div class="item-desc">Bản đồ dẫn đến vùng biển ẩn chứa cá quý hiếm</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🗺️ Vùng biển ẩn</span><span class="stat-pill gold">💎 Cá x3 hiếm</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            <div class="price-old">🐟 8,000</div>
+            <div class="price-fish">🐟 6,500</div>
+            <div class="price-usd">≈ $8.06</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(12)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="13" onclick="addToCart(13)">
+      <div class="item-badge badge-leg">👑 LEG</div>
+      <div class="item-visual">🦈</div>
+      <div class="item-info">
+        <div class="item-name">Cá Mập Trắng Pet</div>
+        <div class="item-desc">Cá mập trắng thuần hóa, bảo vệ thuyền của bạn</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🛡️ Bảo vệ thuyền</span><span class="stat-pill gold">⭐ Legendary</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 9,800</div>
+            <div class="price-usd">≈ $12.15</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(13)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="14" onclick="addToCart(14)">
+      <div class="item-badge badge-leg">👑 LEG</div>
+      <div class="item-visual">🐉</div>
+      <div class="item-info">
+        <div class="item-name">Cá Rồng Biển</div>
+        <div class="item-desc">Sinh vật thần thoại từ vực thẳm đại dương 500m</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">👑 Siêu hiếm</span><span class="stat-pill gold">🌊 Chỉ 1 con</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 24,000</div>
+            <div class="price-usd">≈ $29.76</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(14)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="15" onclick="addToCart(15)">
+      <div class="item-badge badge-hot">🔥 HOT</div>
+      <div class="item-visual">🐟</div>
+      <div class="item-info">
+        <div class="item-name">Cá Vàng May Mắn</div>
+        <div class="item-desc">Cá vàng thần kỳ, tăng tỉ lệ drop vật phẩm hiếm</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🍀 +45% drop hiếm</span><span class="stat-pill gold">✨ Buff luck</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 2,100</div>
+            <div class="price-usd">≈ $2.6</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(15)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="16" onclick="addToCart(16)">
+      <div class="item-badge badge-rare">💎 RARE</div>
+      <div class="item-visual">🐙</div>
+      <div class="item-info">
+        <div class="item-name">Bạch Tuộc Thần</div>
+        <div class="item-desc">Bạch tuộc 8 xúc tu, mỗi xúc tu câu được 1 cần</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">🎣 8 cần cùng lúc</span><span class="stat-pill gold">⚡ Siêu tốc</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 5,500</div>
+            <div class="price-usd">≈ $6.82</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(16)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="17" onclick="addToCart(17)">
+      <div class="item-badge badge-new">✨ NEW</div>
+      <div class="item-visual">🪼</div>
+      <div class="item-info">
+        <div class="item-name">Sứa Phát Quang</div>
+        <div class="item-desc">Sứa biển sâu phát sáng, làm đèn chiếu sáng ban đêm</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">💡 Phát sáng 10m</span><span class="stat-pill gold">🎨 Cực đẹp</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            
+            <div class="price-fish">🐟 1,400</div>
+            <div class="price-usd">≈ $1.74</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(17)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  
+    <div class="item-card" data-id="18" onclick="addToCart(18)">
+      <div class="item-badge badge-sale">🏷️ SALE</div>
+      <div class="item-visual">🥚</div>
+      <div class="item-info">
+        <div class="item-name">Trứng Cá Huyền Thoại</div>
+        <div class="item-desc">Trứng bí ẩn – nở ra sinh vật ngẫu nhiên siêu hiếm</div>
+        <div class="item-stats">
+          <span class="stat-pill teal">❓ Bí ẩn</span><span class="stat-pill gold">💎 Giá trị cao</span>
+        </div>
+        <div class="item-footer">
+          <div class="item-price">
+            <div class="price-old">🐟 4,500</div>
+            <div class="price-fish">🐟 3,200</div>
+            <div class="price-usd">≈ $3.97</div>
+          </div>
+          <button class="buy-btn" onclick="event.stopPropagation();addToCart(18)">Mua ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- ── SELL MODAL ── -->
+<div id="sell-modal">
+  <div id="sell-box">
+    <button class="sell-close-x" onclick="closeSellModal()">✕</button>
+    <h2>📦 Đăng bán vật phẩm</h2>
+    <p class="sub">Chọn vật phẩm từ túi đồ và đặt giá bán</p>
+    <div class="sell-field">
+      <label>CHỌN VẬT PHẨM</label>
+      <div class="sell-item-pick" id="sell-item-pick"></div>
+    </div>
+    <div class="sell-preview" id="sell-preview" style="display:none;">
+      <div class="sell-preview-icon" id="sell-preview-icon"></div>
+      <div>
+        <div class="sell-preview-name" id="sell-preview-name"></div>
+        <div class="sell-preview-fee">Phí sàn: 3% · Bạn nhận: <span id="sell-net">–</span> $FISH (<span id="sell-net-vnd">–</span>₫)</div>
+      </div>
+      <div class="sell-preview-price" id="sell-preview-price">–</div>
+    </div>
+    <div class="sell-field">
+      <label>GIÁ BÁN ($FISH)</label>
+      <input class="sell-input" id="sell-price-input" type="number" min="1" placeholder="Nhập giá bán..." oninput="updateSellPreview()">
+    </div>
+    <div class="sell-field">
+      <label>MÔ TẢ THÊM (tuỳ chọn)</label>
+      <input class="sell-input" id="sell-desc-input" type="text" placeholder="Lý do bán, tình trạng...">
+    </div>
+    <div class="sell-field">
+      <label>HÌNH ẢNH VẬT PHẨM (tuỳ chọn)</label>
+      <label class="sell-img-upload" id="sell-img-label">
+        <input type="file" id="sell-img-input" accept="image/*" onchange="previewSellImg(this)">
+        <span id="sell-img-placeholder">📷 Nhấn để tải ảnh lên</span>
+        <img id="sell-img-preview" style="display:none;">
+        <span class="sell-img-remove" id="sell-img-remove" style="display:none;" onclick="removeSellImg(event)">✕ Xoá ảnh</span>
+      </label>
+    </div>
+    <div class="sell-field">
+      <label>THỜI HẠN NIÊM YẾT</label>
+      <select class="sell-input" id="sell-duration">
+        <option value="1">1 ngày</option>
+        <option value="3" selected>3 ngày</option>
+        <option value="7">7 ngày</option>
+        <option value="14">14 ngày</option>
+      </select>
+    </div>
+    <button class="sell-submit" onclick="doListItem()">⚓ Đăng bán ngay</button>
+  </div>
+</div>
+
+<!-- ── CART PANEL ── -->
+<div class="sidepanel" id="panel-cart">
+  <div class="panel-header">
+    <div class="panel-title">🛒 Giỏ hàng</div>
+    <div class="panel-close" onclick="closePanel('cart')">✕</div>
+  </div>
+  <div class="panel-body" id="cart-body"><div class="empty-state">☠️ Giỏ hàng trống<br><small>Hãy thêm vật phẩm vào giỏ!</small></div></div>
+</div>
+
+<!-- ── INVENTORY PANEL ── -->
+<div class="sidepanel" id="panel-inventory">
+  <div class="panel-header">
+    <div class="panel-title">🎒 Túi đồ</div>
+    <div class="panel-close" onclick="closePanel('inventory')">✕</div>
+  </div>
+  <div class="panel-body">
+    <div class="inv-section-title">⚔️ Trang bị đang dùng</div>
+    <div class="inv-grid" id="equipped-grid"></div>
+    <div class="inv-section-title">📦 Kho đồ (32 ô)</div>
+    <div class="inv-grid" id="inventory-grid"></div>
+  </div>
+</div>
+
+<!-- ── ACCOUNT PANEL ── -->
+<div class="sidepanel" id="panel-account">
+  <div class="panel-header">
+    <div class="panel-title">👤 Tài khoản</div>
+    <div class="panel-close" onclick="closePanel('account')">✕</div>
+  </div>
+  <div class="panel-body">
+    <div id="logged-out-view">
+      <div style="text-align:center;padding:32px 0;">
+        <div style="font-size:64px;margin-bottom:16px;">⚓</div>
+        <div style="font-family:Arial,sans-serif;font-size:18px;color:var(--gold2);margin-bottom:8px;">Chưa đăng nhập</div>
+        <div style="font-size:13px;color:rgba(244,232,200,0.5);margin-bottom:24px;font-style:italic;">Đăng nhập để truy cập MarketPlace</div>
+        <button onclick="showLogin()" style="background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0a0604;font-family:Arial,sans-serif;font-size:14px;font-weight:700;border:none;border-radius:12px;padding:14px 32px;cursor:pointer;letter-spacing:.08em;">Đăng nhập</button>
+      </div>
+    </div>
+    <div id="logged-in-view" style="display:none;">
+      <div class="acc-profile">
+        <div class="big-avatar" onclick="changeAvatar()">
+          <span id="big-avatar-emoji">🧑‍🌾</span>
+          <div class="avatar-edit">✏️</div>
+        </div>
+        <div class="acc-username" id="acc-username-display">Ngư Dân</div>
+        <div class="acc-title">⭐ Thợ câu cá Cấp 12</div>
+        <div class="acc-wallet">
+          <span style="font-size:18px;">🐟</span>
+          <span class="wallet-amount" id="wallet-display">12,480</span>
+          <span class="wallet-symbol">$FISH</span>
+        </div>
+        <div class="acc-stats">
+          <div class="acc-stat"><div class="acc-stat-val">247</div><div class="acc-stat-lbl">Cá đã bắt</div></div>
+          <div class="acc-stat"><div class="acc-stat-val">12</div><div class="acc-stat-lbl">Cấp độ</div></div>
+          <div class="acc-stat"><div class="acc-stat-val">8</div><div class="acc-stat-lbl">Vật phẩm</div></div>
+        </div>
+      </div>
+      <div style="padding:12px 0;">
+        <div class="acc-menu-item" onclick="showToast('📜 Lịch sử giao dịch')">
+          <span class="acc-menu-icon">📜</span>
+          <div><div class="acc-menu-label">Lịch sử giao dịch</div><div class="acc-menu-desc">Xem lịch sử mua bán</div></div>
+        </div>
+        <div class="acc-menu-item" onclick="showToast('💎 Nạp $FISH token')">
+          <span class="acc-menu-icon">💎</span>
+          <div><div class="acc-menu-label">Nạp $FISH Token</div><div class="acc-menu-desc">Kết nối ví Crypto</div></div>
+          <span class="acc-menu-badge">HOT</span>
+        </div>
+        <div class="acc-menu-item" onclick="showToast('🏆 Thành tích')">
+          <span class="acc-menu-icon">🏆</span>
+          <div><div class="acc-menu-label">Thành tích</div><div class="acc-menu-desc">24 / 80 huy hiệu</div></div>
+        </div>
+        <div class="acc-menu-item" onclick="showToast('⚙️ Cài đặt tài khoản')">
+          <span class="acc-menu-icon">⚙️</span>
+          <div><div class="acc-menu-label">Cài đặt</div><div class="acc-menu-desc">Bảo mật, thông báo</div></div>
+        </div>
+        <div class="acc-menu-item" onclick="showToast('🔗 Chia sẻ hồ sơ')">
+          <span class="acc-menu-icon">🔗</span>
+          <div><div class="acc-menu-label">Chia sẻ hồ sơ</div><div class="acc-menu-desc">Khoe thành tích với bạn bè</div></div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">⛔ Đăng xuất</button>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div id="panel-overlay" onclick="closeAllPanels()" class=""></div>
+
+<!-- ── LOGIN MODAL ── -->
+<div id="login-modal" class="">
+  <div id="login-box" style="position:relative;">
+    <button class="login-close-x" onclick="hideLogin()">✕</button>
+    <div style="font-size:52px;margin-bottom:12px;">⚓</div>
+    <h2>Đăng nhập</h2>
+    <p>Vào chợ đại dương, ngư dân!</p>
+    <input class="login-input" id="login-user" type="text" placeholder="Tên ngư dân...">
+    <input class="login-input" id="login-pass" type="password" placeholder="Mật khẩu...">
+    <button class="login-submit" onclick="doLogin()">⛵ Vào chợ!</button>
+    <div class="login-divider">── hoặc ──</div>
+    <button class="wallet-connect" onclick="connectWallet()">
+      <span style="font-size:18px;">🦊</span> Kết nối MetaMask
+    </button>
+    <div style="margin-top:16px;font-size:12px;color:rgba(244,232,200,0.35);">
+      Chưa có tài khoản? <span style="color:var(--gold);cursor:pointer;" onclick="doLogin()">Đăng ký ngay</span>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"><span id="toast-icon">✅</span><span id="toast-msg">Thành công!</span></div>
+
+<!-- ── SWAP MODAL ── -->
+<div id="swap-modal">
+  <div id="swap-box">
+    <button class="swap-close-x" onclick="closeSwap()">✕</button>
+    <h2>⇄ Đổi Token</h2>
+    <p class="sub">Quy đổi $FISH ↔ ETH tức thì</p>
+    <div class="swap-rate-badge">
+      <span>Tỉ giá hiện tại</span>
+      <span>100,000 $FISH = 1 ETH &nbsp;|&nbsp; 1 $FISH = 610 VND</span>
+    </div>
+    <div class="swap-panel">
+      <label>Bạn gửi</label>
+      <div class="swap-row">
+        <input class="swap-input" id="swap-from-amt" type="number" min="0" placeholder="0" oninput="calcSwap()">
+        <div class="swap-token" id="swap-from-token">🐟 $FISH</div>
+        <span class="swap-max" onclick="setMax()">MAX</span>
+      </div>
+      <div class="swap-balance">Số dư: <span id="swap-from-bal">12,480</span> $FISH</div>
+    </div>
+    <div class="swap-arrow-btn" onclick="flipSwap()">⇅</div>
+    <div class="swap-panel">
+      <label>Bạn nhận</label>
+      <div class="swap-row">
+        <input class="swap-input" id="swap-to-amt" type="number" min="0" placeholder="0" oninput="calcSwapReverse()">
+        <div class="swap-token" id="swap-to-token">♦ ETH</div>
+      </div>
+      <div class="swap-balance">Số dư: <span id="swap-to-bal">0.00</span> ETH</div>
+    </div>
+    <div class="swap-info">
+      <div class="swap-info-row"><span class="swap-info-label">Tỉ lệ</span><span class="swap-info-val">1 ETH = 100,000 $FISH</span></div>
+      <div class="swap-info-row"><span class="swap-info-label">Giá $FISH</span><span class="swap-info-val">610 VND / $FISH</span></div>
+      <div class="swap-info-row"><span class="swap-info-label">Giá trị VND</span><span class="swap-info-val" id="swap-vnd-val">–</span></div>
+      <div class="swap-info-row"><span class="swap-info-label">Phí giao dịch</span><span class="swap-info-val">0.5%</span></div>
+      <div class="swap-info-row"><span class="swap-info-label">Bạn nhận được</span><span class="swap-info-val" id="swap-net-receive">–</span></div>
+    </div>
+    <button class="swap-submit" id="swap-submit-btn" onclick="doSwap()">⇄ Xác nhận đổi</button>
+  </div>
+</div>
+
+<script>
+// ── ITEMS DATA ──
+const ITEMS = [
+  { id:1, cat:'rod', name:'Cần Câu Thần Hải', icon:'🎣', img:'Items/cancauthanhai.png', desc:'Cần câu bằng gỗ trầm biển, tầm câu tăng 40%', price:1200, usd:1.49, badge:'hot', stats:['⚡ +40% tam','💪 Luc keo x2'], rarity:'uncommon', seller:'HaiVuong', sellerAvatar:'🧙', rep:'4.8⭐', time:'2 gio truoc' },
+  { id:2, cat:'rod', name:'Cần Vàng Hoàng Đế', icon:'🏅', img:'Items/canvanghoangde.png', desc:'Cần câu mạ vàng 24K, giảm 30% thời gian reel', price:4800, usd:5.95, badge:'rare', stats:['⚡ -30% reel','💎 Rare'], rarity:'rare', old:6000, seller:'LaoNgu', sellerAvatar:'🧔', rep:'4.5⭐', time:'5 gio truoc' },
+  { id:3, cat:'rod', name:'Mồi Cá Mập Đặc Biệt', icon:'🦈', img:'Items/moicaucamap.jpeg', desc:'Mồi chuyên dụng thu hút cá mập và cá lớn', price:380, usd:0.47, badge:'new', stats:['🎯 +80% ca lon'], rarity:'common', seller:'BienSau', sellerAvatar:'🏴‍☠️', rep:'5.0⭐', time:'30 phut truoc' },
+  { id:4, cat:'rod', name:'Lưỡi Câu Titan', icon:'⚓', img:'Items/luoicau.jpeg', desc:'Lưỡi câu làm từ titan nguyên chất, không bao giờ gãy', price:960, usd:1.19, badge:null, stats:['🛡️ Ben vo han','⚡ +20% toc'], rarity:'uncommon', seller:'ThuyenTruong', sellerAvatar:'👨‍✈️', rep:'4.6⭐', time:'1 ngay truoc' },
+  { id:5, cat:'rod', name:'Dây Câu Huyền Thoại', icon:'🧵', img:'Items/daycau.jpg', desc:'Dây câu ma thuật, chịu được cá lớn nhất đại dương', price:2200, usd:2.73, badge:'leg', stats:['💪 Suc ben x5','🎣 +50% tam'], rarity:'legendary', seller:'CaVang', sellerAvatar:'🧑‍🍳', rep:'3.9⭐', time:'3 gio truoc' },
+  { id:6, cat:'rod', name:'Hộp Mồi Thần Kỳ', icon:'🪣', img:'Items/hopmoi.jpeg', desc:'Hộp chứa 50 loại mồi đặc biệt từ khắp đại dương', price:550, usd:0.68, badge:'sale', stats:['🐟 50 loai moi'], rarity:'common', old:700, seller:'NguDan99', sellerAvatar:'🤠', rep:'4.2⭐', time:'6 gio truoc' },
+  { id:7, cat:'boat', name:'Thuyền Gỗ Sồi', icon:'⛵', img:'Items/thuyengosoi.jpeg', desc:'Thuyền cổ điển làm từ gỗ sồi già, bền và ổn định', price:3500, usd:4.34, badge:null, stats:['🛡️ Do ben +60%','⛵ 12 hai ly'], rarity:'uncommon', seller:'LaoNgu', sellerAvatar:'🧔', rep:'4.5⭐', time:'4 gio truoc' },
+  { id:8, cat:'boat', name:'Pháo Hạm Đại Dương', icon:'🚢', img:'Items/phaoham.jpeg', desc:'Thuyền chiến khổng lồ, chinh phục mọi vùng biển', price:18000, usd:22.32, badge:'leg', stats:['⭐ Legendary','🌊 Moi vung bien'], rarity:'legendary', seller:'HaiVuong', sellerAvatar:'🧙', rep:'4.8⭐', time:'1 gio truoc' },
+  { id:9, cat:'boat', name:'Buồm Đỏ Hải Tặc', icon:'🏴‍☠️', img:'Items/thuyenhaitac.jpeg', desc:'Buồm đỏ huyền thoại, tăng 50% tốc độ thuyền', price:1800, usd:2.23, badge:'hot', stats:['⚡ +50% toc do','🎨 Visual dep'], rarity:'rare', seller:'BienSau', sellerAvatar:'🏴‍☠️', rep:'5.0⭐', time:'2 gio truoc' },
+  { id:10, cat:'boat', name:'Neo Vàng Thuyền Trưởng', icon:'⚓', img:'Items/neovang.jpeg', desc:'Neo làm từ vàng cổ đại, ổn định tuyệt đối', price:2400, usd:2.98, badge:null, stats:['🛡️ On dinh max','💎 Vang 24K'], rarity:'rare', seller:'ThuyenTruong', sellerAvatar:'👨‍✈️', rep:'4.6⭐', time:'5 gio truoc' },
+  { id:11, cat:'boat', name:'Đèn Hải Đăng Mini', icon:'🏮', img:'Items/denhaidang.jpg', desc:'Đèn hải đăng thu hút cá vào ban đêm +70%', price:880, usd:1.09, badge:'new', stats:['🌙 +70% ca dem','💡 Phat sang'], rarity:'uncommon', seller:'NguDan99', sellerAvatar:'🤠', rep:'4.2⭐', time:'30 phut truoc' },
+  { id:12, cat:'boat', name:'Bản Đồ Kho Báu', icon:'🗺️', img:'Items/khobau.jpeg', desc:'Bản đồ dẫn đến vùng biển ẩn chứa cá quý hiếm', price:6500, usd:8.06, badge:'rare', stats:['🗺️ Vung bien an','💎 Ca x3 hiem'], rarity:'rare', old:8000, seller:'LaoNgu', sellerAvatar:'🧔', rep:'4.5⭐', time:'3 gio truoc' },
+  { id:13, cat:'fish', name:'Cá Mập Trắng Pet', icon:'🦈', img:'Items/Cá Mập Trắng Pet.jpeg', desc:'Cá mập trắng thuần hoá, bảo vệ thuyền của bạn', price:9800, usd:12.15, badge:'leg', stats:['🛡️ Bao ve thuyen','⭐ Legendary'], rarity:'legendary', seller:'HaiVuong', sellerAvatar:'🧙', rep:'4.8⭐', time:'1 gio truoc' },
+  { id:14, cat:'fish', name:'Cá Rồng Biển', icon:'🐉', img:'Items/carongbien.jpeg', desc:'Sinh vật thần thoại từ vực thẳm đại dương 500m', price:24000, usd:29.76, badge:'leg', stats:['👑 Sieu hiem','🌊 Chi 1 con'], rarity:'legendary', seller:'BienSau', sellerAvatar:'🏴‍☠️', rep:'5.0⭐', time:'2 gio truoc' },
+  { id:15, cat:'fish', name:'Cá Vàng May Mắn', icon:'🐟', img:'Items/cavang.jpeg', desc:'Cá vàng thần kỳ, tăng tỉ lệ drop vật phẩm hiếm', price:2100, usd:2.60, badge:'hot', stats:['🍀 +45% drop hiem','✨ Buff luck'], rarity:'rare', seller:'CaVang', sellerAvatar:'🧑‍🍳', rep:'3.9⭐', time:'4 gio truoc' },
+  { id:16, cat:'fish', name:'Bạch Tuộc Thần', icon:'🐙', desc:'Bạch tuộc 8 xúc tu, mỗi xúc tu câu được 1 cần', price:5500, usd:6.82, badge:'rare', stats:['🎣 8 can cung luc','⚡ Sieu toc'], rarity:'rare', seller:'ThuyenTruong', sellerAvatar:'👨‍✈️', rep:'4.6⭐', time:'6 gio truoc' },
+  { id:17, cat:'fish', name:'Sứa Phát Quang', icon:'🪼', desc:'Sứa biển sâu phát sáng, làm đèn chiếu sáng ban đêm', price:1400, usd:1.74, badge:'new', stats:['💡 Phat sang 10m','🎨 Cuc dep'], rarity:'uncommon', seller:'NguDan99', sellerAvatar:'🤠', rep:'4.2⭐', time:'1 gio truoc' },
+  { id:18, cat:'fish', name:'Trứng Cá Huyền Thoại', icon:'🥚', desc:'Trứng bí ẩn – nở ra sinh vật ngẫu nhiên siêu hiếm', price:3200, usd:3.97, badge:'sale', stats:['❓ Bi an','💎 Gia tri cao'], rarity:'rare', old:4500, seller:'LaoNgu', sellerAvatar:'🧔', rep:'4.5⭐', time:'5 gio truoc' },
+];
+
+let cart = [];
+let currentCat = 'all';
+let searchTerm = '';
+let loggedIn = false;
+let currentUser = '';
+const AVATARS = ['🧑‍🌾','👨‍✈️','🧔','👩‍🦱','🧑‍🍳','🦸','🧙','👒','🤠','🧑‍🚀','🏴‍☠️','🐟'];
+let currentAvatar = '🧑‍🌾';
+
+// ── RENDER ──
+function renderGrid() {
+  const grid = document.getElementById('items-grid');
+  const allItems = [...ITEMS, ...userListings.map(u => ({...u, badge:null, stats:[], rarity:'common'}))];
+  let items = allItems.filter(it => {
+    const matchCat = currentCat === 'all' || it.cat === currentCat;
+    const matchSearch = !searchTerm || it.name.toLowerCase().includes(searchTerm) || it.desc.toLowerCase().includes(searchTerm);
+    return matchCat && matchSearch;
+  });
+  document.getElementById('items-found').textContent = 'Hien thi ' + items.length + ' vat pham';
+  grid.innerHTML = items.map(it => {
+    const badgeHTML = it.badge ? '<div class="item-badge badge-' + (it.badge==='leg'?'leg':it.badge) + '">' + (it.badge==='hot'?'🔥 HOT':it.badge==='new'?'✨ NEW':it.badge==='sale'?'🏷️ SALE':it.badge==='rare'?'💎 RARE':'👑 LEG') + '</div>' : '';
+    const visualHTML = it.img
+      ? '<img class="item-visual-img" src="' + it.img + '" alt="' + it.name + '" onerror="this.outerHTML=\'' + it.icon + '\'">'
+      : it.icon;
+    const sellerHTML = '<div style="display:flex;align-items:center;gap:6px;padding:8px 16px 0;border-top:1px solid rgba(255,255,255,0.06);margin-top:6px;">' +
+      '<span style="font-size:16px;">' + (it.sellerAvatar||'🧑') + '</span>' +
+      '<span style="font-size:11px;color:rgba(244,232,200,0.55);">' + (it.seller||'An danh') + '</span>' +
+      '<span style="font-size:10px;color:var(--gold);margin-left:auto;">' + (it.rep||'') + '</span>' +
+      '<span style="font-size:10px;color:rgba(244,232,200,0.3);margin-left:6px;">' + (it.time||'') + '</span>' +
+      '</div>';
+    const oldPrice = it.old ? '<div class="price-old">' + it.old.toLocaleString() + '</div>' : '';
+    const statsHTML = (it.stats||[]).map((s,i) => '<span class="stat-pill ' + (i===0?'teal':'gold') + '">' + s + '</span>').join('');
+    return '<div class="item-card" data-id="' + it.id + '" onclick="addToCart(' + it.id + ')">' +
+      badgeHTML +
+      '<div class="item-visual">' + visualHTML + '</div>' +
+      '<div class="item-info">' +
+        '<div class="item-name">' + it.name + '</div>' +
+        '<div class="item-desc">' + it.desc + '</div>' +
+        (statsHTML ? '<div class="item-stats">' + statsHTML + '</div>' : '') +
+        '<div class="item-footer">' +
+          '<div class="item-price">' + oldPrice + '<div class="price-fish">' + it.price.toLocaleString() + '</div><div class="price-usd">≈ ' + (it.price * 610).toLocaleString('vi-VN') + '₫</div></div>' +
+          '<button class="buy-btn" onclick="event.stopPropagation();addToCart(' + it.id + ')">Mua ngay</button>' +
+        '</div>' +
+      '</div>' +
+      sellerHTML +
+    '</div>';
+  }).join('');
+}
+
+// ── CART ──
+function addToCart(id) {
+  if (!loggedIn) { showToast('🔐 Hãy đăng nhập trước!','error'); showLogin(); return; }
+  const item = ITEMS.find(i=>i.id===id);
+  if (!item) return;
+  const existing = cart.find(c=>c.id===id);
+  if (existing) existing.qty++;
+  else cart.push({ ...item, qty:1 });
+  updateCartCount();
+  showToast(`🛒 Đã thêm "${item.name}" vào giỏ!`);
+  renderCart();
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c=>c.id!==id);
+  updateCartCount();
+  renderCart();
+}
+
+function updateCartCount() {
+  const total = cart.reduce((s,c)=>s+c.qty,0);
+  const el = document.getElementById('cart-count');
+  el.textContent = total;
+  el.classList.toggle('show', total > 0);
+}
+
+function renderCart() {
+  const body = document.getElementById('cart-body');
+  if (!cart.length) {
+    body.innerHTML = '<div class="empty-state">☠️ Giỏ hàng trống<br><small>Hãy thêm vật phẩm vào giỏ!</small></div>';
+    return;
+  }
+  const total = cart.reduce((s,c)=>s+c.price*c.qty,0);
+  body.innerHTML = cart.map(c=>`
+    <div class="cart-item">
+      <div class="cart-item-icon">${c.icon}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${c.name}</div>
+        <div class="cart-item-price">${(c.price*c.qty).toLocaleString()} ${c.qty>1?`(x${c.qty})`:''}</div>
+      </div>
+      <div class="cart-remove" onclick="removeFromCart(${c.id})">🗑️</div>
+    </div>
+  `).join('') + `
+    <div class="cart-total">
+      <span class="cart-total-label">Tổng cộng</span>
+      <span class="cart-total-val">${total.toLocaleString()}</span>
+    </div>
+    <button class="checkout-btn" onclick="doCheckout()">⚓ Thanh toán bằng $FISH</button>
+  `;
+}
+
+function doCheckout() {
+  showToast('🎉 Thanh toán thành công! Vật phẩm đã vào kho!');
+  cart = [];
+  updateCartCount();
+  renderCart();
+}
+
+// ── INVENTORY ──
+const INVENTORY_ITEMS = [
+  { icon:'🎣', qty:1 },{ icon:'🪣', qty:3 },{ icon:'⚓', qty:1 },
+  { icon:'🐟', qty:5 },{ icon:'🏮', qty:1 },{ icon:'🧵', qty:2 },
+  { icon:'🗺️', qty:1 },{ icon:'🪼', qty:2 },
+];
+const EQUIPPED = [
+  { icon:'🎣' },{ icon:'⛵' },{ icon:'🧵' },{ icon:'🐟' },
+];
+
+function renderInventory() {
+  const eg = document.getElementById('equipped-grid');
+  eg.innerHTML = EQUIPPED.map(e=>`<div class="inv-slot filled">${e.icon}</div>`).join('') +
+    Array(4-EQUIPPED.length).fill('<div class="inv-slot"></div>').join('');
+
+  const ig = document.getElementById('inventory-grid');
+  const slots = 32;
+  ig.innerHTML = INVENTORY_ITEMS.map(i=>`
+    <div class="inv-slot filled" title="${i.icon}">
+      ${i.icon}<span class="inv-qty">${i.qty>1?i.qty:''}</span>
+    </div>
+  `).join('') + Array(slots-INVENTORY_ITEMS.length).fill('<div class="inv-slot"></div>').join('');
+}
+
+// ── FILTER / SORT ──
+function filterCat(btn, cat) {
+  document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  currentCat = cat;
+  renderGrid();
+}
+
+function sortItems(val) {
+  if (val==='price-asc') ITEMS.sort((a,b)=>a.price-b.price);
+  else if (val==='price-desc') ITEMS.sort((a,b)=>b.price-a.price);
+  else if (val==='newest') ITEMS.sort((a,b)=>b.id-a.id);
+  else if (val==='rare') {
+    const order={legendary:0,rare:1,uncommon:2,common:3};
+    ITEMS.sort((a,b)=>(order[a.rarity]||3)-(order[b.rarity]||3));
+  } else ITEMS.sort((a,b)=>a.id-b.id);
+  renderGrid();
+}
+
+document.getElementById('search-input').addEventListener('input', e=>{
+  searchTerm = e.target.value.toLowerCase();
+  renderGrid();
+});
+
+// ── PANELS ──
+function togglePanel(name) {
+  const panel = document.getElementById('panel-'+name);
+  const isOpen = panel.classList.contains('open');
+  closeAllPanels();
+  if (!isOpen) {
+    panel.classList.add('open');
+    document.getElementById('panel-overlay').classList.add('show');
+    if (name==='inventory') renderInventory();
+  }
+}
+function closePanel(name) {
+  document.getElementById('panel-'+name).classList.remove('open');
+  document.getElementById('panel-overlay').classList.remove('show');
+}
+function closeAllPanels() {
+  document.querySelectorAll('.sidepanel').forEach(p=>p.classList.remove('open'));
+  document.getElementById('panel-overlay').classList.remove('show');
+}
+
+// ── LOGIN ──
+function showLogin() { document.getElementById('login-modal').classList.add('show'); }
+function hideLogin() { document.getElementById('login-modal').classList.remove('show'); }
+
+function doLogin() {
+  const user = document.getElementById('login-user').value.trim() || 'Ngư Dân';
+  loggedIn = true; currentUser = user;
+  document.getElementById('acc-name').textContent = user;
+  document.getElementById('acc-username-display').textContent = user;
+  document.getElementById('logged-out-view').style.display='none';
+  document.getElementById('logged-in-view').style.display='block';
+  hideLogin();
+  showToast('⚓ Chào mừng, '+user+'!');
+}
+
+function connectWallet() {
+  hideLogin();
+  showToast('🦊 Đang kết nối MetaMask...');
+  setTimeout(()=>{ doLogin(); }, 1200);
+}
+
+function doLogout() {
+  loggedIn = false; currentUser = '';
+  document.getElementById('acc-name').textContent = 'Ngư Dân';
+  document.getElementById('logged-out-view').style.display='block';
+  document.getElementById('logged-in-view').style.display='none';
+  closeAllPanels();
+  showToast('👋 Đã đăng xuất!');
+}
+
+function changeAvatar() {
+  const idx = (AVATARS.indexOf(currentAvatar) + 1) % AVATARS.length;
+  currentAvatar = AVATARS[idx];
+  document.getElementById('acc-avatar').textContent = currentAvatar;
+  document.getElementById('big-avatar-emoji').textContent = currentAvatar;
+}
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg, type='success') {
+  const toast = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = type==='error' ? '❌' : '✅';
+  document.getElementById('toast-msg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 2800);
+}
+
+
+
+// ── P2P DATA ──
+const P2P_LISTINGS = [
+  { id:101, seller:'Hai Vuong', avatar:'🧙', rep:'⭐⭐⭐⭐ 4.8', icon:'🦈', name:'Cá Mập Trắng Pet', desc:'Thuần hoá, thân thiện, bảo vệ thuyền cực tốt', price:8500, usd:10.54, time:'2 gio truoc', dur:'3 ngay', sold:false },
+  { id:102, seller:'NguDan99', avatar:'🤠', rep:'⭐⭐⭐ 4.2', icon:'🏅', name:'Cần Vàng Hoàng Đế', desc:'Đã dùng 1 lần, còn 95% độ bền', price:4200, usd:5.21, time:'5 gio truoc', dur:'7 ngay', sold:false },
+  { id:103, seller:'BienSau', avatar:'🏴‍☠️', rep:'⭐⭐⭐⭐⭐ 5.0', icon:'🗺️', name:'Bản Đồ Kho Báu', desc:'Dẫn tới vùng biển ẩn chứa 3x cá hiếm', price:5800, usd:7.19, time:'1 ngay truoc', dur:'5 ngay', sold:true },
+  { id:104, seller:'ThuyCuong', avatar:'👨‍✈️', rep:'⭐⭐⭐⭐ 4.6', icon:'🚢', name:'Pháo Hạm Đại Dương', desc:'Legendary – chinh phục mọi vùng biển', price:16000, usd:19.84, time:'3 gio truoc', dur:'14 ngay', sold:false },
+  { id:105, seller:'CaVang', avatar:'🧑‍🍳', rep:'⭐⭐⭐ 3.9', icon:'🪼', name:'Sứa Phát Quang x5', desc:'Bán combo 5 con, giá rẻ hơn mua lẻ 30%', price:1100, usd:1.36, time:'30 phut truoc', dur:'1 ngay', sold:false },
+  { id:106, seller:'LaoNgu', avatar:'🧔', rep:'⭐⭐⭐⭐ 4.5', icon:'🐙', name:'Bạch Tuộc Thần', desc:'8 xúc tu, câu 8 cần cùng lúc!', price:4900, usd:6.08, time:'6 gio truoc', dur:'7 ngay', sold:false },
+];
+let userListings = [];
+let sellImgDataUrl = null;
+
+function renderP2P() {
+  const grid = document.getElementById('p2p-grid');
+  const all = [...P2P_LISTINGS, ...userListings];
+  if (!all.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:rgba(244,232,200,0.3);font-size:15px;">Chua co vat pham nao duoc dang ban.</div>';
+    return;
+  }
+  grid.innerHTML = all.map(l =>
+    '<div class="p2p-card">' +
+      '<div class="p2p-card-header">' +
+        '<div class="p2p-seller-avatar">' + l.avatar + '</div>' +
+        '<div><div class="p2p-seller-name">' + l.seller + '</div><div class="p2p-seller-rep">' + l.rep + '</div></div>' +
+        '<div class="p2p-time">' + l.time + ' - ' + l.dur + '</div>' +
+      '</div>' +
+      '<div class="p2p-card-body">' +
+        '<div class="p2p-item-icon">' + l.icon + '</div>' +
+        '<div><div class="p2p-item-name">' + l.name + '</div><div class="p2p-item-desc">' + l.desc + '</div></div>' +
+      '</div>' +
+      '<div class="p2p-card-footer">' +
+        '<div><div class="p2p-price">' + l.price.toLocaleString() + '</div><span class="p2p-usd">≈ ' + (l.price * 610).toLocaleString('vi-VN') + '₫</span></div>' +
+        (l.sold ? '<div class="p2p-badge-sold">Da ban</div>' : '<button class="p2p-buy-btn" onclick="buyP2P(' + l.id + ')">Mua ngay</button>') +
+      '</div>' +
+    '</div>'
+  ).join('');
+}
+
+function buyP2P(id) {
+  if (!loggedIn) { showToast('Hay dang nhap truoc!', 'error'); showLogin(); return; }
+  const l = [...P2P_LISTINGS, ...userListings].find(x => x.id === id);
+  if (!l || l.sold) return;
+  l.sold = true;
+  showToast('Mua thanh cong "' + l.name + '" tu ' + l.seller + '!');
+  renderP2P();
+}
+
+// ── SELL MODAL ──
+let selectedSellItem = null;
+const SELLABLE = [
+  { icon:'🎣', name:'Cần Câu Thần Hải', price:800 },
+  { icon:'🪣', name:'Hộp Mồi', price:300 },
+  { icon:'⚓', name:'Neo Vàng', price:1800 },
+  { icon:'🐟', name:'Cá Vàng May Mắn', price:2000 },
+  { icon:'🏮', name:'Đèn Hải Đăng', price:700 },
+  { icon:'🧵', name:'Dây Câu', price:2000 },
+  { icon:'🗺️', name:'Bản Đồ Kho Báu', price:5800 },
+  { icon:'🪼', name:'Sứa Phát Quang', price:1200 },
+  { icon:'🐙', name:'Bạch Tuộc Thần', price:5000 },
+  { icon:'🚢', name:'Pháo Hạm', price:15000 },
+  { icon:'🦈', name:'Cá Mập Pet', price:8000 },
+];
+
+function openSellModal() {
+  if (!loggedIn) { showToast('Hay dang nhap truoc!', 'error'); showLogin(); return; }
+  selectedSellItem = null;
+  sellImgDataUrl = null;
+  document.getElementById('sell-price-input').value = '';
+  document.getElementById('sell-desc-input').value = '';
+  document.getElementById('sell-preview').style.display = 'none';
+  document.getElementById('sell-img-input').value = '';
+  document.getElementById('sell-img-preview').style.display = 'none';
+  document.getElementById('sell-img-remove').style.display = 'none';
+  document.getElementById('sell-img-placeholder').style.display = '';
+  const pick = document.getElementById('sell-item-pick');
+  pick.innerHTML = SELLABLE.map((it, i) =>
+    '<div class="sell-pick-slot" onclick="selectSellItem(' + i + ')" data-idx="' + i + '" title="' + it.name + '">' + it.icon + '</div>'
+  ).join('');
+  document.getElementById('sell-modal').classList.add('show');
+}
+
+function closeSellModal() {
+  document.getElementById('sell-modal').classList.remove('show');
+}
+
+function previewSellImg(input) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    sellImgDataUrl = e.target.result;
+    document.getElementById('sell-img-placeholder').style.display = 'none';
+    const prev = document.getElementById('sell-img-preview');
+    prev.src = sellImgDataUrl;
+    prev.style.display = 'block';
+    document.getElementById('sell-img-remove').style.display = 'inline-block';
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function removeSellImg(e) {
+  e.preventDefault();
+  sellImgDataUrl = null;
+  document.getElementById('sell-img-input').value = '';
+  document.getElementById('sell-img-preview').style.display = 'none';
+  document.getElementById('sell-img-remove').style.display = 'none';
+  document.getElementById('sell-img-placeholder').style.display = '';
+}
+
+function selectSellItem(idx) {
+  document.querySelectorAll('.sell-pick-slot').forEach(s => s.classList.remove('selected'));
+  const slot = document.querySelector('.sell-pick-slot[data-idx="' + idx + '"]');
+  if (slot) slot.classList.add('selected');
+  selectedSellItem = SELLABLE[idx];
+  updateSellPreview();
+}
+
+function updateSellPreview() {
+  if (!selectedSellItem) return;
+  const price = parseInt(document.getElementById('sell-price-input').value) || selectedSellItem.price;
+  const fee = Math.round(price * 0.03);
+  const net = price - fee;
+  document.getElementById('sell-preview-icon').textContent = selectedSellItem.icon;
+  document.getElementById('sell-preview-name').textContent = selectedSellItem.name;
+  document.getElementById('sell-preview-price').textContent = price.toLocaleString();
+  document.getElementById('sell-net').textContent = net.toLocaleString();
+  document.getElementById('sell-net-vnd').textContent = (net * 610).toLocaleString('vi-VN');
+  document.getElementById('sell-preview').style.display = 'flex';
+}
+
+function doListItem() {
+  if (!selectedSellItem) { showToast('Chon vat pham truoc!', 'error'); return; }
+  const price = parseInt(document.getElementById('sell-price-input').value);
+  if (!price || price < 1) { showToast('Nhap gia hop le!', 'error'); return; }
+  const desc = document.getElementById('sell-desc-input').value || 'Vat pham chat luong tot';
+  const dur  = document.getElementById('sell-duration').value;
+  userListings.unshift({
+    id: Date.now(),
+    seller: currentUser || 'Ban',
+    avatar: currentAvatar || '🧑',
+    rep: 'Nguoi ban moi',
+    icon: selectedSellItem.icon,
+    name: selectedSellItem.name,
+    img: sellImgDataUrl || selectedSellItem.img || null,
+    desc, price,
+    usd: price * 610,
+    time: 'Vua dang',
+    dur: dur + ' ngay',
+    sold: false,
+  });
+  closeSellModal();
+  showToast('Da dang ban "' + selectedSellItem.name + '" gia ' + price.toLocaleString() + ' $FISH!');
+  renderGrid();
+  showToast('Da dang ban "' + selectedSellItem.name + '" gia ' + price.toLocaleString() + ' $FISH!');
+}
+
+// ── SWAP TOKEN ──
+const SWAP_RATE = 100000; // 100,000 FISH = 1 ETH
+const SWAP_FEE  = 0.005; // 0.5%
+let swapDir = 'fish2eth'; // 'fish2eth' or 'eth2fish'
+let fishBalance = 12480;
+let ethBalance  = 0.00;
+
+function openSwap() {
+  if (!loggedIn) { showToast('Hay dang nhap truoc!','error'); showLogin(); return; }
+  updateSwapBalances();
+  document.getElementById('swap-from-amt').value = '';
+  document.getElementById('swap-to-amt').value = '';
+  document.getElementById('swap-net-receive').textContent = '–';
+  document.getElementById('swap-modal').classList.add('show');
+}
+function closeSwap() { document.getElementById('swap-modal').classList.remove('show'); }
+
+function updateSwapBalances() {
+  if (swapDir === 'fish2eth') {
+    document.getElementById('swap-from-bal').textContent = fishBalance.toLocaleString();
+    document.getElementById('swap-to-bal').textContent   = ethBalance.toFixed(4);
+    document.getElementById('swap-from-token').textContent = '🐟 $FISH';
+    document.getElementById('swap-to-token').textContent   = '◆ ETH';
+  } else {
+    document.getElementById('swap-from-bal').textContent = ethBalance.toFixed(4);
+    document.getElementById('swap-to-bal').textContent   = fishBalance.toLocaleString();
+    document.getElementById('swap-from-token').textContent = '◆ ETH';
+    document.getElementById('swap-to-token').textContent   = '🐟 $FISH';
+  }
+}
+
+const FISH_VND = 610; // 1 $FISH = 610 VND
+
+function calcSwap() {
+  const from = parseFloat(document.getElementById('swap-from-amt').value) || 0;
+  let to = 0;
+  if (swapDir === 'fish2eth') to = from / SWAP_RATE;
+  else                         to = from * SWAP_RATE;
+  const net = to * (1 - SWAP_FEE);
+  document.getElementById('swap-to-amt').value = net > 0 ? net.toFixed(swapDir==='fish2eth'?6:2) : '';
+  document.getElementById('swap-net-receive').textContent = net > 0
+    ? (swapDir==='fish2eth' ? net.toFixed(6)+' ETH' : Math.floor(net)+' $FISH')
+    : '–';
+  // VND value
+  const fishAmt = swapDir === 'fish2eth' ? from : Math.floor(net);
+  const vndEl = document.getElementById('swap-vnd-val');
+  if (vndEl) vndEl.textContent = fishAmt > 0 ? (fishAmt * FISH_VND).toLocaleString('vi-VN') + ' VND' : '–';
+}
+
+function calcSwapReverse() {
+  const to = parseFloat(document.getElementById('swap-to-amt').value) || 0;
+  let from = 0;
+  if (swapDir === 'fish2eth') from = to * SWAP_RATE / (1 - SWAP_FEE);
+  else                         from = to / SWAP_RATE / (1 - SWAP_FEE);
+  document.getElementById('swap-from-amt').value = from > 0 ? from.toFixed(swapDir==='eth2fish'?6:2) : '';
+  const vndEl = document.getElementById('swap-vnd-val');
+  const fishAmt = swapDir === 'fish2eth' ? from : to;
+  if (vndEl) vndEl.textContent = fishAmt > 0 ? (Math.floor(fishAmt) * FISH_VND).toLocaleString('vi-VN') + ' VND' : '–';
+  document.getElementById('swap-net-receive').textContent = to > 0
+    ? (swapDir==='fish2eth' ? to.toFixed(6)+' ETH' : Math.floor(to)+' $FISH')
+    : '–';
+}
+
+function flipSwap() {
+  swapDir = swapDir === 'fish2eth' ? 'eth2fish' : 'fish2eth';
+  document.getElementById('swap-from-amt').value = '';
+  document.getElementById('swap-to-amt').value = '';
+  document.getElementById('swap-net-receive').textContent = '–';
+  updateSwapBalances();
+}
+
+function setMax() {
+  const max = swapDir === 'fish2eth' ? fishBalance : ethBalance;
+  document.getElementById('swap-from-amt').value = max;
+  calcSwap();
+}
+
+function doSwap() {
+  const from = parseFloat(document.getElementById('swap-from-amt').value) || 0;
+  if (from <= 0) { showToast('Nhap so luong can doi!','error'); return; }
+  if (swapDir === 'fish2eth') {
+    if (from > fishBalance) { showToast('Khong du $FISH!','error'); return; }
+    const received = (from / SWAP_RATE) * (1 - SWAP_FEE);
+    fishBalance -= from;
+    ethBalance  += received;
+    showToast('Doi thanh cong! Nhan duoc ' + received.toFixed(6) + ' ETH');
+  } else {
+    if (from > ethBalance) { showToast('Khong du ETH!','error'); return; }
+    const received = Math.floor(from * SWAP_RATE * (1 - SWAP_FEE));
+    ethBalance  -= from;
+    fishBalance += received;
+    showToast('Doi thanh cong! Nhan duoc ' + received.toLocaleString() + ' $FISH');
+  }
+  // Update UI balances
+  document.getElementById('token-amount').textContent = fishBalance.toLocaleString();
+  document.getElementById('wallet-display').textContent = fishBalance.toLocaleString();
+  document.getElementById('swap-from-amt').value = '';
+  document.getElementById('swap-to-amt').value = '';
+  updateSwapBalances();
+  document.getElementById('swap-net-receive').textContent = '–';
+}
+
+// ── INIT ──
+renderGrid();
+renderCart();
+</script>
+
+
+</body></html>
