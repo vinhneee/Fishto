@@ -29,7 +29,12 @@ canvas { position:fixed; top:0; left:0; width:100%; height:100vh; z-index:0; dis
   border:1px solid rgba(255,255,255,0.4);
   border-radius:50px; padding:6px 8px;
   box-shadow:0 4px 40px rgba(0,30,80,0.2);
+  max-width:calc(100vw - 32px);
+  overflow-x:auto;
+  white-space:nowrap;
+  scrollbar-width:none;
 }
+#navbar::-webkit-scrollbar { display:none; }
 .nav-btn {
   background:transparent; border-radius:40px;
   padding:8px 18px; font-size:13px; font-weight:600; color:#fff;
